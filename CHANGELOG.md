@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.6] - 2026-11-28
+
+### Modifié
+- **ntfy : retour au Markdown à puces** (titres de section, libellés en gras), qui rend le mieux sur le web comme sur Android, mais **sans aucun émoji** (ni devant le titre, ni dans le texte, ni flèches). Une ligne vide en tête évite que le premier titre soit collé au titre de la notification. Le logo de Hune est conservé. L'espacement entre puces est celui de l'application ntfy, que Hune ne contrôle pas.
+
 ## [0.26.5] - 2026-11-28
 
 ### Modifié

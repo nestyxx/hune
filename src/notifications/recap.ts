@@ -2,6 +2,7 @@ import { formaterMontant } from "../format";
 import type { DeviseAffichage } from "../portefeuille";
 import type { Message } from "./canaux";
 import { carteHtml } from "./html-mail";
+import { ESPACE_MD } from "./messages";
 import type { Creneau, EtatRecap } from "./config";
 
 /** Tout ce que le récap (et l'analyse IA) sait du moment ; construit par `recap-donnees.ts`. Les montants du portefeuille sont en euros. */
@@ -75,11 +76,8 @@ interface Section {
   libre?: boolean;
 }
 
-/** Émoji de titre de section pour ntfy. */
-const EMOJI_SECTION: Record<string, string> = { Portefeuille: "💼", "Liste de suivi": "👀", Marché: "🌍", Alertes: "🔔" };
-
-/** Ajoute une flèche devant chaque variation (▲ +1,2 %, ▼ −1,2 %) : la couleur n'existe pas en texte brut. */
-const flechesPct = (l: string) => l.replace(/([+−])(\d[\d\s ]*(?:,\d+)?\s?%)/g, (t, s: string) => `${s === "+" ? "▲" : "▼"} ${t}`);
+/** Met le libellé d'une ligne « Libellé : valeur » en gras (Markdown). */
+const grasLibelle = (l: string) => l.replace(/^([^:•]{1,32}?) : /, "**$1** : ");
 
 /** Colore les variations (+1,2 % en vert, −1,2 % en rouge) dans un fragment HTML déjà échappé. */
 const colorerPct = (h: string) => h.replace(/([+−])(\d[\d\s ]*(?:,\d+)?\s?%)/g, (t, s: string) => `<span style="color:${s === "+" ? "#1a8f5c" : "#d64550"};font-weight:600">${t}</span>`);
@@ -147,7 +145,9 @@ export function construireRecap(d: DonneesRecap, creneau: Creneau): Message {
     titre,
     sec.map((x) => `<h3 style="margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#667389">${echapper(x.titre)}</h3><p style="margin:0;line-height:1.6">${x.lignes.map((l) => (x.libre ? echapper(l) : colorerPct(echapper(l)))).join("<br>")}</p>`).join(""),
   );
-  // ntfy : texte brut enrichi d'émojis et de flèches (le Markdown est rendu très différemment selon l'application ntfy : blancs énormes dans le web).
-  const riche = sec.map((x) => `${x.libre ? "🤖" : (EMOJI_SECTION[x.titre] ?? "▪️")} ${x.titre.toUpperCase()}\n${x.lignes.map((l) => (x.libre ? l : flechesPct(l))).join("\n")}`).join("\n\n") + "\n\n— Données différées, aucune valeur de conseil.";
-  return { evenement: "recap", titre, texte, court: courtDe(d, m), html, riche, balises: [creneau === "matin" ? "sunrise" : "city_sunset", "newspaper"] };
+  // ntfy : même contenu en Markdown (titres de section, puces, libellés en gras), sans émoji. Les puces s'affichent de la même façon
+  // sur le web et sur Android ; la ligne vide en tête évite que le premier titre soit collé au titre de la notification.
+  const puces = (x: Section) => x.lignes.map((l) => `- ${grasLibelle(l.replace(/^•\s*/, ""))}`).join("\n");
+  const markdown = ESPACE_MD + sec.map((x) => `### ${x.titre}\n${x.libre ? x.lignes.join("\n\n") : puces(x)}`).join("\n\n") + "\n\n*Données différées, aucune valeur de conseil.*";
+  return { evenement: "recap", titre, texte, court: courtDe(d, m), html, markdown };
 }
