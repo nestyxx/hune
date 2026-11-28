@@ -159,7 +159,7 @@ function PrixLot({ lot, devise, taux, majLot }: { lot: Position; devise: string 
 const SANS_PLATEFORME = "Non précisée";
 
 /** En-tête de colonne qui reste visible sous la barre de filtres (voir `--haut-barre`). */
-const ENTETE_COLLANT = "sticky top-[var(--haut-barre,0px)] z-10 bg-carte";
+const ENTETE_COLLANT = "sticky top-[var(--haut-barre,0px)] z-10 bg-carte shadow-[inset_0_-1px_0_var(--color-ligne),inset_0_1px_0_var(--color-ligne)]";
 
 export function VuePortefeuille({ actifs, categories, cotations, devise, surDevise, tri, surTri, periode, surPeriode, theme, positions: toutesPositions, surPositions, surAjouterActifs, surOuvrir, surAlertesObjectifs, alertesExistantes }: Props) {
   const choixCsv = useRef<HTMLInputElement>(null);
@@ -382,8 +382,10 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
   const majLot = (id: string, patch: Partial<Position>) => surPositions((l) => l.map((p) => (p.id === id ? { ...p, ...patch, estimee: "quantite" in patch ? false : p.estimee } : p)));
 
   return (
-    <div ref={racine} className="apparait flex-1 space-y-5 overflow-auto p-6">
+    <div ref={racine} className="apparait flex-1 space-y-5 overflow-auto px-6 pb-6">
+      <div className="pt-6">
       <EnTete titre="Portefeuille" sousTitre={`Valeur en ${devise === "USD" ? "dollars" : "euros"}, plus-values latentes et répartition de vos positions. Lecture seule : rien n'est envoyé nulle part.`} />
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="carte-info p-4">
           <div className="text-xs text-doux">Valeur totale</div>
@@ -450,7 +452,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
       </p>
 
       {/* Barre collante : filtres et totaux restent visibles quand on défile une longue liste de positions. */}
-      <div ref={barre} className="sticky top-0 z-20 -mx-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-fond px-6 py-2">
+      <div ref={barre} className="sticky top-0 z-20 -mx-6 flex flex-wrap items-center gap-x-3 gap-y-2 bg-fond px-6 py-2.5 shadow-[0_1px_0_var(--color-ligne),0_6px_14px_-8px_rgb(16_24_40/0.25)]">
         {plateformes.length > 1 && (
           <div className="segments flex-wrap" role="group" aria-label="Plateforme" title="Afficher l'ensemble du portefeuille ou une seule plateforme">
             <button aria-pressed={!filtreActif} className="segment" onClick={() => setPlateformeFiltre(null)}>

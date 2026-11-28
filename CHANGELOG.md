@@ -3,6 +3,12 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.22.2] - 2026-11-28
+
+### Corrigé
+- **Portefeuille, barre de filtres collante** : elle se colle maintenant tout en haut de la zone qui défile, sans laisser voir les lignes passer au-dessus d'elle ; une ombre légère la sépare de la liste.
+- **En-têtes de colonnes** : un trait les sépare des lignes (au-dessus et en dessous), pour toujours voir où commence la liste.
+
 ## [0.22.1] - 2026-11-28
 
 ### Corrigé
