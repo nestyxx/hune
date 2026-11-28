@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { notifier } from "./alertes/notifier";
 import { EnTete } from "./composants";
 import { dansTauri } from "./donnees/http";
@@ -9,7 +9,7 @@ import { NOM_SYSTEME, TOUCHE_RACCOURCI, ZONE_ICONE } from "./plateforme";
 import { construireSauvegarde, fusionner, lireSauvegarde, restaurer, telecharger, type Sauvegarde } from "./sauvegarde";
 import type { useMiseAJour } from "./miseajour";
 import { SectionSynchro } from "./sync/section-synchro";
-import { SectionNotifications } from "./notifications/section-notifications";
+import { SectionCanaux, SectionIA, SectionRecap } from "./notifications/section-notifications";
 import type { ConfigNotifications } from "./notifications/config";
 import type { EntreesRecap } from "./notifications/recap-donnees";
 import type { useSynchro } from "./sync/use-synchro";
@@ -43,6 +43,24 @@ const RACCOURCIS: [string, string][] = [
   ["G · F · M · A · P", "Onglets Graphique / Portefeuille / Marché / Alertes / Réglages"],
   ["Clic droit sur le graphique", "Créer une alerte de prix à ce niveau"],
 ];
+
+const GROUPES: [string, string][] = [
+  ["general", "Général"],
+  ["alertes", "Alertes et notifications"],
+  ["ia", "Intelligence artificielle"],
+  ["donnees", "Données"],
+  ["apropos", "Mises à jour et aide"],
+];
+
+/** Un groupe de réglages : titre + sections, ancre pour la navigation du haut. */
+function Groupe({ id, titre, children }: { id: string; titre: string; children: ReactNode }) {
+  return (
+    <div id={`reglages-${id}`} className="scroll-mt-4 space-y-4">
+      <h2 className="m-0 border-b border-ligne pb-2 pt-2 text-lg font-bold">{titre}</h2>
+      {children}
+    </div>
+  );
+}
 
 interface Props {
   reglages: Reglages;
@@ -111,200 +129,222 @@ export function PanneauReglages({ reglages, surChangement, maj, synchro, notific
   const logos = useLogosActions();
   return (
     <div className="apparait flex-1 space-y-5 overflow-auto p-6">
-      <EnTete titre="Réglages" sousTitre="Apparence, alertes, notifications, IA, mises à jour et sauvegardes." />
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Apparence</h2>
-        <div className="flex gap-1" role="radiogroup" aria-label="Thème">
-          {(["auto", "clair", "sombre"] as PreferenceTheme[]).map((t) => (
-            <button key={t} role="radio" aria-checked={reglages.theme === t} className={`bouton ${reglages.theme === t ? "bouton-actif" : ""}`} onClick={() => surChangement({ ...reglages, theme: t })}>
-              {t === "auto" ? "Auto (Windows)" : t === "clair" ? "Clair" : "Sombre"}
-            </button>
-          ))}
-        </div>
-        <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={logos} onChange={(e) => definirLogosActions(e.target.checked)} />
-          <span>
-            Logos des actions et ETF
-            <span className="block text-xs text-doux">Chargés depuis Financial Modeling Prep (image publique) pour les seuls titres que vous suivez ; le symbole est alors envoyé à ce site. Décochez pour des initiales, sans aucune requête. Les cryptos ont leurs icônes dans l'application.</span>
-          </span>
-        </label>
-      </section>
+      <EnTete titre="Réglages" sousTitre="Affichage, alertes et notifications, IA, données, application." />
+      <nav className="flex flex-wrap gap-2" aria-label="Sections des réglages">
+        {GROUPES.map(([id, nom]) => (
+          <button key={id} className="bouton" onClick={() => document.getElementById(`reglages-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {nom}
+          </button>
+        ))}
+      </nav>
 
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Variation des cryptos</h2>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Définition de la variation">
-          {(
-            [
-              ["24h", "24 h glissantes"],
-              ["jour", "Depuis 00:00 UTC (jour)"],
-            ] as const
-          ).map(([v, libelle]) => (
-            <button key={v} role="radio" aria-checked={reglages.variation === v} className={`bouton ${reglages.variation === v ? "bouton-actif" : ""}`} onClick={() => surChangement({ ...reglages, variation: v })}>
-              {libelle}
-            </button>
-          ))}
-        </div>
-        <p className="m-0 mt-2 text-xs text-doux">
-          <b>24 h glissantes</b> : le prix actuel comparé à celui d'il y a 24 heures (valeur de Binance). <b>Depuis 00:00 UTC</b> : comparé à l'ouverture du jour (01:00 en France l'hiver, 02:00 l'été), comme sur TradingView, donc la variation repart de zéro chaque nuit. S'applique à la liste, à la carte Marché et à l'en-tête. Les actions sont toujours comparées à la clôture précédente.
-        </p>
-      </section>
-
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Alertes</h2>
-        <label className="flex items-center gap-3">
-          Vérifier les alertes toutes les
-          <select className="champ" value={reglages.periodeAlertesS} onChange={(e) => surChangement({ ...reglages, periodeAlertesS: Number(e.target.value) })}>
-            {[30, 45, 60].map((s) => (
-              <option key={s} value={s}>
-                {s} secondes
-              </option>
+      <Groupe id="general" titre="Général">
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-3 text-base font-semibold">Apparence</h3>
+          <div className="flex gap-1" role="radiogroup" aria-label="Thème">
+            {(["auto", "clair", "sombre"] as PreferenceTheme[]).map((t) => (
+              <button key={t} role="radio" aria-checked={reglages.theme === t} className={`bouton ${reglages.theme === t ? "bouton-actif" : ""}`} onClick={() => surChangement({ ...reglages, theme: t })}>
+                {t === "auto" ? "Auto (Windows)" : t === "clair" ? "Clair" : "Sombre"}
+              </button>
             ))}
-          </select>
-        </label>
-        <button className="bouton mt-3" onClick={() => void notifier("Hune", "Notification de test : tout fonctionne.")}>
-          Tester la notification
-        </button>
-      </section>
-
-      <SectionNotifications config={notifications.config} surChangement={notifications.surChangement} lireEntrees={notifications.lireEntrees} />
-
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Application</h2>
-        <label className="flex items-center gap-3">
-          <input type="checkbox" checked={!!demarrage} disabled={demarrage === null} onChange={(e) => void basculerDemarrage(e.target.checked)} />
-          Démarrer avec {NOM_SYSTEME} (réduite dans la {ZONE_ICONE})
-        </label>
-        {demarrage === null && !erreur && <p className="m-0 mt-2 text-xs text-doux">Disponible uniquement dans l'application installée ou lancée avec Tauri.</p>}
-        {erreur && <p className="m-0 mt-2 text-xs text-baisse">{erreur}</p>}
-        <p className="m-0 mt-3 text-xs text-doux">Fermer la fenêtre ne quitte pas l'application : elle reste dans la {ZONE_ICONE} pour surveiller les alertes. Pour quitter : clic droit sur l'icône › Quitter.</p>
-      </section>
-
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Mises à jour</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <span>Hune {version ?? "(version de développement)"}</span>
-          <button className="bouton" disabled={!dansTauri() || maj.etat.etat === "verification" || maj.etat.etat === "telechargement"} onClick={() => void maj.verifier(true)}>
-            Rechercher une mise à jour
-          </button>
-          {maj.etat.etat === "verification" && <span className="text-xs text-doux">Vérification…</span>}
-          {maj.etat.etat === "a-jour" && <span className="text-xs text-hausse">À jour (vérifié à {new Date(maj.etat.verifieLe).toLocaleTimeString("fr-FR")})</span>}
-          {maj.etat.etat === "disponible" && (
-            <>
-              <span className="text-xs text-alerte">Version {maj.etat.version} disponible</span>
-              <button className="bouton bouton-actif" onClick={() => void maj.installer()}>
-                Installer et redémarrer
-              </button>
-            </>
-          )}
-          {maj.etat.etat === "telechargement" && <span className="text-xs text-doux">Téléchargement{maj.etat.pct != null ? ` : ${maj.etat.pct} %` : "…"}</span>}
-          {maj.etat.etat === "erreur" && <span className="text-xs text-baisse">Échec : {maj.etat.message}</span>}
-        </div>
-        <p className="m-0 mt-2 text-xs text-doux">Vérification automatique au démarrage puis toutes les 6 h. Les mises à jour sont signées : l'application refuse tout fichier qui ne l'est pas, et rien n'est installé sans votre clic.</p>
-      </section>
-
-      <SectionSynchro synchro={synchro} />
-
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Sauvegarde</h2>
-        <p className="m-0 mb-3 text-xs text-doux">Watchlist, catégories, alertes et réglages dans un fichier JSON : pour changer de PC ou garder une copie. Aucun mot de passe, jeton ni clé n'y figure : ils restent dans le coffre du système, et la configuration des notifications reste sur ce PC. Une copie automatique est aussi faite chaque jour au démarrage (14 jours conservés) dans <code>%APPDATA%\io.github.nestyxx.hune\sauvegardes</code> : pour restaurer, fermez Hune puis recopiez une de ces copies par-dessus <code>hune.json</code>.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button className="bouton" onClick={() => void exporter()}>
-            Exporter…
-          </button>
-          <button className="bouton" onClick={() => fichier.current?.click()}>
-            Importer…
-          </button>
-          <input ref={fichier} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void choisirFichier(e.target.files?.[0])} />
-        </div>
-        {importEnAttente && (
-          <div className="mt-3 rounded-xl border border-alerte/60 p-3 text-sm">
-            Importer {importEnAttente.resume} ?
-            <div className="mt-1 text-xs text-doux">
-              <b>Fusionner</b> ajoute ou met à jour sans rien supprimer (vos alertes et réglages sont conservés). <b>Remplacer</b> écrase les données actuelles correspondantes.
-            </div>
-            <div className="mt-2 flex gap-2">
-              <button
-                className="bouton bouton-actif"
-                onClick={async () => {
-                  const courant = (await construireSauvegarde()).donnees;
-                  await restaurer(fusionner(courant, importEnAttente.donnees));
-                  location.reload(); // l'interface se recharge avec les données importées
-                }}
-              >
-                Fusionner et recharger
-              </button>
-              <button
-                className="bouton"
-                onClick={async () => {
-                  await restaurer(importEnAttente.donnees);
-                  location.reload();
-                }}
-              >
-                Remplacer et recharger
-              </button>
-              <button className="bouton" onClick={() => setImportEnAttente(null)}>
-                Annuler
-              </button>
-            </div>
           </div>
-        )}
-        {infoSauvegarde && <p className="m-0 mt-2 text-xs text-doux">{infoSauvegarde}</p>}
+          <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={logos} onChange={(e) => definirLogosActions(e.target.checked)} />
+            <span>
+              Logos des actions et ETF
+              <span className="block text-xs text-doux">Chargés depuis Financial Modeling Prep (image publique) pour les seuls titres que vous suivez ; le symbole est alors envoyé à ce site. Décochez pour des initiales, sans aucune requête. Les cryptos ont leurs icônes dans l'application.</span>
+            </span>
+          </label>
 
-        {copies.length > 0 && (
-          <div className="mt-4">
-            <h3 className="m-0 mb-2 text-sm font-semibold">Copies automatiques</h3>
-            <ul className="m-0 list-none space-y-1 p-0">
-              {copies.map((c) => (
-                <li key={c.nom} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ligne px-3 py-1.5 text-sm">
-                  <span>
-                    {c.date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-                    <span className="ml-2 text-xs text-doux">
-                      {c.actifs} actif{c.actifs > 1 ? "s" : ""} · {c.positions} position{c.positions > 1 ? "s" : ""} · {c.alertes} alerte{c.alertes > 1 ? "s" : ""}
-                    </span>
-                  </span>
-                  {aRestaurer?.nom === c.nom ? (
-                    <span className="flex items-center gap-2 text-xs">
-                      Remplacer vos données actuelles ?
-                      <button
-                        className="bouton bouton-actif !py-0.5"
-                        onClick={async () => {
-                          await restaurer(c.donnees);
-                          location.reload(); // l'interface se recharge avec les données restaurées
-                        }}
-                      >
-                        Restaurer
-                      </button>
-                      <button className="bouton !py-0.5" onClick={() => setARestaurer(null)}>
-                        Annuler
-                      </button>
-                    </span>
-                  ) : (
-                    <button className="bouton !py-0.5 text-xs" onClick={() => setARestaurer(c)}>
-                      Restaurer…
-                    </button>
-                  )}
-                </li>
+        </section>
+
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-3 text-base font-semibold">Variation des cryptos</h3>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Définition de la variation">
+            {(
+              [
+                ["24h", "24 h glissantes"],
+                ["jour", "Depuis 00:00 UTC (jour)"],
+              ] as const
+            ).map(([v, libelle]) => (
+              <button key={v} role="radio" aria-checked={reglages.variation === v} className={`bouton ${reglages.variation === v ? "bouton-actif" : ""}`} onClick={() => surChangement({ ...reglages, variation: v })}>
+                {libelle}
+              </button>
+            ))}
+          </div>
+          <p className="m-0 mt-2 text-xs text-doux">
+            <b>24 h glissantes</b> : le prix actuel comparé à celui d'il y a 24 heures (valeur de Binance). <b>Depuis 00:00 UTC</b> : comparé à l'ouverture du jour (01:00 en France l'hiver, 02:00 l'été), comme sur TradingView, donc la variation repart de zéro chaque nuit. S'applique à la liste, à la carte Marché et à l'en-tête. Les actions sont toujours comparées à la clôture précédente.
+          </p>
+
+        </section>
+
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-3 text-base font-semibold">Application</h3>
+          <label className="flex items-center gap-3">
+            <input type="checkbox" checked={!!demarrage} disabled={demarrage === null} onChange={(e) => void basculerDemarrage(e.target.checked)} />
+            Démarrer avec {NOM_SYSTEME} (réduite dans la {ZONE_ICONE})
+          </label>
+          {demarrage === null && !erreur && <p className="m-0 mt-2 text-xs text-doux">Disponible uniquement dans l'application installée ou lancée avec Tauri.</p>}
+          {erreur && <p className="m-0 mt-2 text-xs text-baisse">{erreur}</p>}
+          <p className="m-0 mt-3 text-xs text-doux">Fermer la fenêtre ne quitte pas l'application : elle reste dans la {ZONE_ICONE} pour surveiller les alertes. Pour quitter : clic droit sur l'icône › Quitter.</p>
+        </section>
+      </Groupe>
+
+      <Groupe id="alertes" titre="Alertes et notifications">
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-1 text-base font-semibold">Alertes sur cet ordinateur</h3>
+          <p className="m-0 mb-3 text-xs text-doux">Les alertes de prix et d'indicateurs sont vérifiées en continu tant que Hune est lancé ; une notification s'affiche sur ce PC. Pour les recevoir aussi sur votre téléphone, configurez un canal ci-dessous.</p>
+          <label className="flex items-center gap-3">
+            Vérifier les alertes toutes les
+            <select className="champ" value={reglages.periodeAlertesS} onChange={(e) => surChangement({ ...reglages, periodeAlertesS: Number(e.target.value) })}>
+              {[30, 45, 60].map((s) => (
+                <option key={s} value={s}>
+                  {s} secondes
+                </option>
               ))}
-            </ul>
+            </select>
+          </label>
+          <button className="bouton mt-3" onClick={() => void notifier("Hune", "Notification de test : tout fonctionne.")}>
+            Tester la notification
+          </button>
+
+        </section>
+
+        <SectionCanaux config={notifications.config} surChangement={notifications.surChangement} lireEntrees={notifications.lireEntrees} />
+        <SectionRecap config={notifications.config} surChangement={notifications.surChangement} lireEntrees={notifications.lireEntrees} />
+      </Groupe>
+
+      <Groupe id="ia" titre="Intelligence artificielle">
+        <SectionIA config={notifications.config} surChangement={notifications.surChangement} lireEntrees={notifications.lireEntrees} />
+      </Groupe>
+
+      <Groupe id="donnees" titre="Données">
+        <SectionSynchro synchro={synchro} />
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-3 text-base font-semibold">Sauvegarde</h3>
+          <p className="m-0 mb-3 text-xs text-doux">Watchlist, catégories, alertes et réglages dans un fichier JSON : pour changer de PC ou garder une copie. Aucun mot de passe, jeton ni clé n'y figure : ils restent dans le coffre du système, et la configuration des notifications reste sur ce PC. Une copie automatique est aussi faite chaque jour au démarrage (14 jours conservés) dans <code>%APPDATA%\io.github.nestyxx.hune\sauvegardes</code> : pour restaurer, fermez Hune puis recopiez une de ces copies par-dessus <code>hune.json</code>.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="bouton" onClick={() => void exporter()}>
+              Exporter…
+            </button>
+            <button className="bouton" onClick={() => fichier.current?.click()}>
+              Importer…
+            </button>
+            <input ref={fichier} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void choisirFichier(e.target.files?.[0])} />
           </div>
-        )}
-      </section>
-
-      <section className="rounded-2xl border border-ligne bg-carte p-5">
-        <h2 className="m-0 mb-3 text-base font-semibold">Raccourcis</h2>
-        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {RACCOURCIS.map(([touche, effet]) => (
-            <div key={touche} className="contents">
-              <dt className="font-mono text-doux">{touche}</dt>
-              <dd className="m-0">{effet}</dd>
+          {importEnAttente && (
+            <div className="mt-3 rounded-xl border border-alerte/60 p-3 text-sm">
+              Importer {importEnAttente.resume} ?
+              <div className="mt-1 text-xs text-doux">
+                <b>Fusionner</b> ajoute ou met à jour sans rien supprimer (vos alertes et réglages sont conservés). <b>Remplacer</b> écrase les données actuelles correspondantes.
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button
+                  className="bouton bouton-actif"
+                  onClick={async () => {
+                    const courant = (await construireSauvegarde()).donnees;
+                    await restaurer(fusionner(courant, importEnAttente.donnees));
+                    location.reload(); // l'interface se recharge avec les données importées
+                  }}
+                >
+                  Fusionner et recharger
+                </button>
+                <button
+                  className="bouton"
+                  onClick={async () => {
+                    await restaurer(importEnAttente.donnees);
+                    location.reload();
+                  }}
+                >
+                  Remplacer et recharger
+                </button>
+                <button className="bouton" onClick={() => setImportEnAttente(null)}>
+                  Annuler
+                </button>
+              </div>
             </div>
-          ))}
-        </dl>
-      </section>
+          )}
+          {infoSauvegarde && <p className="m-0 mt-2 text-xs text-doux">{infoSauvegarde}</p>}
 
-      <section className="rounded-2xl border border-ligne bg-carte p-5 text-xs text-doux">
-        Lecture seule : aucune fonction de trading, aucun compte de courtier. Les notifications et l'IA sont facultatives et n'utilisent que vos propres comptes (ntfy, SMTP, Brevo, OVH, Telegram, OpenRouter…). Crypto : API publique Binance (temps réel). Actions : Yahoo Finance, endpoint non officiel, données différées. Logos d'actions : Financial Modeling Prep (désactivable).
-      </section>
+          {copies.length > 0 && (
+            <div className="mt-4">
+              <h3 className="m-0 mb-2 text-sm font-semibold">Copies automatiques</h3>
+              <ul className="m-0 list-none space-y-1 p-0">
+                {copies.map((c) => (
+                  <li key={c.nom} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ligne px-3 py-1.5 text-sm">
+                    <span>
+                      {c.date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                      <span className="ml-2 text-xs text-doux">
+                        {c.actifs} actif{c.actifs > 1 ? "s" : ""} · {c.positions} position{c.positions > 1 ? "s" : ""} · {c.alertes} alerte{c.alertes > 1 ? "s" : ""}
+                      </span>
+                    </span>
+                    {aRestaurer?.nom === c.nom ? (
+                      <span className="flex items-center gap-2 text-xs">
+                        Remplacer vos données actuelles ?
+                        <button
+                          className="bouton bouton-actif !py-0.5"
+                          onClick={async () => {
+                            await restaurer(c.donnees);
+                            location.reload(); // l'interface se recharge avec les données restaurées
+                          }}
+                        >
+                          Restaurer
+                        </button>
+                        <button className="bouton !py-0.5" onClick={() => setARestaurer(null)}>
+                          Annuler
+                        </button>
+                      </span>
+                    ) : (
+                      <button className="bouton !py-0.5 text-xs" onClick={() => setARestaurer(c)}>
+                        Restaurer…
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      </Groupe>
+
+      <Groupe id="apropos" titre="Mises à jour et aide">
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-3 text-base font-semibold">Mises à jour</h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Hune {version ?? "(version de développement)"}</span>
+            <button className="bouton" disabled={!dansTauri() || maj.etat.etat === "verification" || maj.etat.etat === "telechargement"} onClick={() => void maj.verifier(true)}>
+              Rechercher une mise à jour
+            </button>
+            {maj.etat.etat === "verification" && <span className="text-xs text-doux">Vérification…</span>}
+            {maj.etat.etat === "a-jour" && <span className="text-xs text-hausse">À jour (vérifié à {new Date(maj.etat.verifieLe).toLocaleTimeString("fr-FR")})</span>}
+            {maj.etat.etat === "disponible" && (
+              <>
+                <span className="text-xs text-alerte">Version {maj.etat.version} disponible</span>
+                <button className="bouton bouton-actif" onClick={() => void maj.installer()}>
+                  Installer et redémarrer
+                </button>
+              </>
+            )}
+            {maj.etat.etat === "telechargement" && <span className="text-xs text-doux">Téléchargement{maj.etat.pct != null ? ` : ${maj.etat.pct} %` : "…"}</span>}
+            {maj.etat.etat === "erreur" && <span className="text-xs text-baisse">Échec : {maj.etat.message}</span>}
+          </div>
+          <p className="m-0 mt-2 text-xs text-doux">Vérification automatique au démarrage puis toutes les 6 h. Les mises à jour sont signées : l'application refuse tout fichier qui ne l'est pas, et rien n'est installé sans votre clic.</p>
+        </section>
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-3 text-base font-semibold">Raccourcis</h3>
+          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {RACCOURCIS.map(([touche, effet]) => (
+              <div key={touche} className="contents">
+                <dt className="font-mono text-doux">{touche}</dt>
+                <dd className="m-0">{effet}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="rounded-2xl border border-ligne bg-carte p-5 text-xs text-doux">
+          Lecture seule : aucune fonction de trading, aucun compte de courtier. Les notifications et l'IA sont facultatives et n'utilisent que vos propres comptes (ntfy, SMTP, Brevo, OVH, Telegram, OpenRouter…). Crypto : API publique Binance (temps réel). Actions : Yahoo Finance, endpoint non officiel, données différées. Logos d'actions : Financial Modeling Prep (désactivable).
+        </section>
+      </Groupe>
     </div>
   );
 }

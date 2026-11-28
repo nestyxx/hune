@@ -6,6 +6,7 @@ import { dansTauri } from "../donnees/http";
  */
 export const SECRETS = {
   ntfy: "ntfy-jeton",
+  ntfyMotDePasse: "ntfy-mdp",
   smtp: "smtp",
   brevo: "brevo",
   ovhSecret: "ovh-secret",

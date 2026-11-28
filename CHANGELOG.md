@@ -3,6 +3,16 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.24.0] - 2026-11-28
+
+### Modifié
+- **Réglages remaniés** : cinq groupes (Général, Alertes et notifications, Intelligence artificielle, Données, Mises à jour et aide) avec une barre de raccourcis en haut. Apparence, variation des cryptos et démarrage sont réunis dans « Général » ; les alertes locales rejoignent les notifications ; la synchronisation et la sauvegarde forment « Données ».
+- **Notifications : on choisit ses canaux** au lieu de tout afficher d'un coup. On ajoute les types voulus (« + ntfy », « + E-mail », « + SMS »…), chacun dans sa carte, avec pause (« En pause ») ou retrait. Brevo et OVH sont réunis dans un seul canal **SMS** : on choisit le fournisseur dans la carte.
+- Chaque carte indique ce qu'elle reçoit (alertes, objectifs et stop loss, récap) et se teste séparément.
+
+### Ajouté
+- **ntfy avec identifiant et mot de passe**, en plus du jeton d'accès (ou sans rien pour un serveur ouvert). Le mot de passe reste dans le coffre du système ; l'en-tête d'authentification est composé côté Rust.
+
 ## [0.23.0] - 2026-11-28
 
 ### Ajouté

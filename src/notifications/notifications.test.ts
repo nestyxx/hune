@@ -57,12 +57,18 @@ describe("utilitaires", () => {
 describe("requêtes par canal", () => {
   it("ntfy : JSON UTF-8, jeton référencé par un marqueur et jamais en clair", () => {
     const c = clone();
-    c.ntfy = { ...c.ntfy, actif: true, serveur: "https://ntfy.exemple.fr/", sujet: " hune-xyz ", avecJeton: true };
+    c.ntfy = { ...c.ntfy, actif: true, serveur: "https://ntfy.exemple.fr/", sujet: " hune-xyz ", auth: "jeton" };
     const r = requeteNtfy(c.ntfy, msg);
     expect(r.url).toBe("https://ntfy.exemple.fr");
     expect(r.entetes).toContainEqual(["Authorization", "Bearer {{secret:ntfy-jeton}}"]);
     expect(JSON.parse(r.corps!)).toMatchObject({ topic: "hune-xyz", title: "Alerte : BTC", priority: 4 });
-    expect(requeteNtfy({ ...c.ntfy, avecJeton: false }, msg).entetes.some(([k]) => k === "Authorization")).toBe(false);
+    expect(requeteNtfy({ ...c.ntfy, auth: "aucune" }, msg).entetes.some(([k]) => k === "Authorization")).toBe(false);
+    // identifiant + mot de passe : marqueur Basic, mot de passe jamais en clair
+    const b = requeteNtfy({ ...c.ntfy, auth: "basique", utilisateur: " alex " }, msg);
+    expect(b.entetes).toContainEqual(["Authorization", "Basic {{basic:alex:ntfy-mdp}}"]);
+    expect(manque("ntfy", { ...c, ntfy: { ...c.ntfy, auth: "basique", utilisateur: "" } })).toBe("identifiant");
+    // ancienne configuration (case « jeton »)
+    expect(fusionnerConfig({ ntfy: { avecJeton: true } }).ntfy.auth).toBe("jeton");
   });
   it("telegram, discord, webhook : l'adresse secrète est un marqueur", () => {
     const c = clone();

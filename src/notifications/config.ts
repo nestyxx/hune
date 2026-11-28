@@ -25,7 +25,8 @@ export interface Abonnements {
 }
 
 export interface ConfigNotifications {
-  ntfy: Abonnements & { serveur: string; sujet: string; avecJeton: boolean };
+  /** `auth` : aucun accès protégé, jeton d'accès (Bearer) ou identifiant + mot de passe (Basic). */
+  ntfy: Abonnements & { serveur: string; sujet: string; auth: "aucune" | "jeton" | "basique"; utilisateur: string };
   mail: Abonnements & { serveur: string; port: number; securite: "ssl" | "starttls" | "aucune"; utilisateur: string; expediteur: string; destinataires: string };
   smsBrevo: Abonnements & { expediteur: string; destinataires: string };
   smsOvh: Abonnements & { region: "eu" | "ca"; cleApplication: string; service: string; expediteur: string; destinataires: string };
@@ -41,7 +42,7 @@ const ABO = { actif: false, alertes: true, niveaux: true, recap: true };
 const ABO_SMS = { ...ABO, recap: false };
 
 export const CONFIG_PAR_DEFAUT: ConfigNotifications = {
-  ntfy: { ...ABO, serveur: "https://ntfy.sh", sujet: "", avecJeton: false },
+  ntfy: { ...ABO, serveur: "https://ntfy.sh", sujet: "", auth: "aucune", utilisateur: "" },
   mail: { ...ABO, serveur: "", port: 587, securite: "starttls", utilisateur: "", expediteur: "", destinataires: "" },
   smsBrevo: { ...ABO_SMS, expediteur: "Hune", destinataires: "" },
   smsOvh: { ...ABO_SMS, region: "eu", cleApplication: "", service: "", expediteur: "", destinataires: "" },
@@ -56,6 +57,8 @@ const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 
 /** Complète une configuration lue sur le disque avec les valeurs par défaut (champs ajoutés par une version plus récente). */
 export function fusionnerConfig(lue: unknown, defaut: unknown = CONFIG_PAR_DEFAUT): ConfigNotifications {
+  // Ancienne version (≤ 0.23) : case « jeton d'accès » devenue le choix `auth`.
+  if (estObjet(lue) && estObjet(lue.ntfy) && lue.ntfy.auth === undefined && lue.ntfy.avecJeton === true) lue = { ...lue, ntfy: { ...lue.ntfy, auth: "jeton" } };
   const f = (a: unknown, b: unknown): unknown => {
     if (!estObjet(a)) return b ?? a;
     const sortie: Record<string, unknown> = {};

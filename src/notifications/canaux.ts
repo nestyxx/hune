@@ -84,7 +84,9 @@ const BALISES_NTFY: Record<Evenement, string[]> = { alertes: ["bell"], niveaux: 
 
 export function requeteNtfy(c: ConfigNotifications["ntfy"], m: Message): RequeteHttp {
   const entetes: [string, string][] = [JSON_ENTETE];
-  if (c.avecJeton) entetes.push(["Authorization", `Bearer {{secret:${SECRETS.ntfy}}}`]);
+  if (c.auth === "jeton") entetes.push(["Authorization", `Bearer {{secret:${SECRETS.ntfy}}}`]);
+  // Identifiant + mot de passe : l'en-tête Basic est composé côté Rust, le mot de passe ne passe jamais ici.
+  if (c.auth === "basique") entetes.push(["Authorization", `Basic {{basic:${c.utilisateur.trim().replace(/[:{}]/g, "")}:${SECRETS.ntfyMotDePasse}}}`]);
   return {
     methode: "POST",
     url: c.serveur.trim().replace(/\/+$/, ""),
@@ -151,7 +153,7 @@ const htmlParDefaut = (m: Message) => `<pre style="font-family:inherit;white-spa
 export function manque(id: CanalId, c: ConfigNotifications): string | null {
   switch (id) {
     case "ntfy":
-      return /^https?:\/\/\S+$/.test(c.ntfy.serveur.trim()) ? (c.ntfy.sujet.trim() ? null : "sujet") : "adresse du serveur";
+      return !/^https?:\/\/\S+$/.test(c.ntfy.serveur.trim()) ? "adresse du serveur" : !c.ntfy.sujet.trim() ? "sujet" : c.ntfy.auth === "basique" && !c.ntfy.utilisateur.trim() ? "identifiant" : null;
     case "mail":
       return !c.mail.serveur.trim() ? "serveur SMTP" : !c.mail.expediteur.trim() ? "expéditeur" : !listeDe(c.mail.destinataires).length ? "destinataire" : null;
     case "smsBrevo":

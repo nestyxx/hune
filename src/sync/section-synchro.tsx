@@ -20,9 +20,9 @@ export function SectionSynchro({ synchro }: { synchro: ReturnType<typeof useSync
 
   return (
     <section className="rounded-2xl border border-ligne bg-carte p-5">
-      <h2 className="m-0 mb-3 flex items-center gap-2 text-base font-semibold">
+      <h3 className="m-0 mb-3 flex items-center gap-2 text-base font-semibold">
         <FolderSync size={18} /> Synchronisation entre appareils
-      </h2>
+      </h3>
       <p className="m-0 mb-3 text-xs text-doux">
         Retrouvez votre liste, votre portefeuille, vos alertes et vos tracés sur plusieurs ordinateurs. Choisissez un dossier que vous synchronisez déjà (OneDrive, iCloud Drive, Google Drive, Synology Drive, Syncthing…) : Hune y garde un seul fichier,{" "}
         <code>hune-sync.json</code>, et le fusionne avec ses données à chaque modification, au démarrage et chaque minute. Aucun serveur, aucun compte : c'est votre Drive qui transporte le fichier. Les préférences d'affichage (thème, fenêtre, indicateurs) restent propres à chaque appareil.

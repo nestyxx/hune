@@ -62,18 +62,46 @@ pub fn secret_existe(nom: String) -> bool {
     secret_lire(&nom).is_some()
 }
 
-/// Remplace chaque `{{secret:nom}}` par la valeur du coffre. Échoue (sans rien révéler) si un secret manque.
+/// Base64 standard (RFC 4648) : sert à l'authentification HTTP Basic, sans dépendance de plus.
+fn base64(octets: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::with_capacity(octets.len().div_ceil(3) * 4);
+    for bloc in octets.chunks(3) {
+        let n = (bloc[0] as u32) << 16 | (*bloc.get(1).unwrap_or(&0) as u32) << 8 | *bloc.get(2).unwrap_or(&0) as u32;
+        s.push(T[(n >> 18) as usize & 63] as char);
+        s.push(T[(n >> 12) as usize & 63] as char);
+        s.push(if bloc.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        s.push(if bloc.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    s
+}
+
+/// Remplace chaque `{{secret:nom}}` par la valeur du coffre, et chaque `{{basic:utilisateur:nom}}` par
+/// `base64(utilisateur:valeur)` (authentification HTTP Basic). Échoue (sans rien révéler) si un secret manque.
 fn substituer(texte: &str) -> Result<String, String> {
-    const DEBUT: &str = "{{secret:";
+    const SECRET: &str = "{{secret:";
+    const BASIC: &str = "{{basic:";
     let mut sortie = String::with_capacity(texte.len());
     let mut reste = texte;
-    while let Some(i) = reste.find(DEBUT) {
+    loop {
+        let (i, basic) = match (reste.find(SECRET), reste.find(BASIC)) {
+            (Some(a), Some(b)) if b < a => (b, true),
+            (Some(a), _) => (a, false),
+            (None, Some(b)) => (b, true),
+            (None, None) => break,
+        };
         sortie.push_str(&reste[..i]);
-        let apres = &reste[i + DEBUT.len()..];
+        let apres = &reste[i + if basic { BASIC.len() } else { SECRET.len() }..];
         let Some(fin) = apres.find("}}") else { return Err("Marqueur de secret mal formé".into()) };
-        let nom = &apres[..fin];
-        let valeur = secret_lire(nom).ok_or_else(|| format!("Secret « {nom} » non renseigné (Réglages › Notifications)."))?;
-        sortie.push_str(&valeur);
+        let contenu = &apres[..fin];
+        if basic {
+            let Some((utilisateur, nom)) = contenu.split_once(':') else { return Err("Marqueur d'authentification mal formé".into()) };
+            let valeur = secret_lire(nom).ok_or_else(|| format!("Secret « {nom} » non renseigné (Réglages › Notifications)."))?;
+            sortie.push_str(&base64(format!("{utilisateur}:{valeur}").as_bytes()));
+        } else {
+            let valeur = secret_lire(contenu).ok_or_else(|| format!("Secret « {contenu} » non renseigné (Réglages › Notifications)."))?;
+            sortie.push_str(&valeur);
+        }
         reste = &apres[fin + 2..];
     }
     sortie.push_str(reste);
@@ -323,6 +351,16 @@ mod tests {
     fn substitution_sans_marqueur() {
         assert_eq!(substituer("https://ntfy.sh/mon-sujet").unwrap(), "https://ntfy.sh/mon-sujet");
         assert!(substituer("abc {{secret:smtp").is_err()); // marqueur non fermé
+    }
+
+    #[test]
+    fn base64_connu() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"user:pass"), "dXNlcjpwYXNz");
+        assert!(substituer("Basic {{basic:sansdeuxpoints}}").is_err());
     }
 
     #[test]
