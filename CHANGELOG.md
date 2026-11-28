@@ -3,6 +3,14 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.2] - 2026-11-28
+
+### Corrigé
+- **ntfy : texte « éclaté »** : le Markdown laissait de grands blancs entre les lignes dans l'application ntfy. Les lignes sont maintenant des puces (rendu identique partout) et le commentaire de l'IA reste en paragraphes.
+
+### Modifié
+- **E-mails aux couleurs de l'interface** : titre dans une police à empattement (Newsreader dans l'application, Georgia à défaut) et texte en Figtree (Segoe UI à défaut). Les clients de messagerie ne chargent pas de polices externes : elles servent si elles sont installées sur l'appareil. Les alertes par e-mail reprennent la même carte que le récap.
+
 ## [0.26.1] - 2026-11-28
 
 ### Corrigé

@@ -1,6 +1,7 @@
 import { formaterMontant } from "../format";
 import type { DeviseAffichage } from "../portefeuille";
 import type { Message } from "./canaux";
+import { carteHtml } from "./html-mail";
 import type { Creneau, EtatRecap } from "./config";
 
 /** Tout ce que le récap (et l'analyse IA) sait du moment ; construit par `recap-donnees.ts`. Les montants du portefeuille sont en euros. */
@@ -74,9 +75,6 @@ interface Section {
   libre?: boolean;
 }
 
-/** Logo de Hune pour l'e-mail (image du dépôt public ; certains clients de messagerie demandent avant de l'afficher). */
-const LOGO_URL = "https://raw.githubusercontent.com/nestyxx/hune/main/src-tauri/icons/128x128.png";
-
 /** Met le libellé d'une ligne « Libellé : valeur » en gras (Markdown). */
 const grasLibelle = (l: string) => l.replace(/^([^:•]{1,32}?) : /, "**$1** : ");
 
@@ -142,13 +140,13 @@ export function construireRecap(d: DonneesRecap, creneau: Creneau): Message {
   const titre = `Hune : récap du ${creneau === "matin" ? "matin" : "soir"}, ${jour}`;
   const sec = sections(d, m);
   const texte = sec.map((x) => `${x.titre}\n${x.lignes.join("\n")}`).join("\n\n");
-  const html =
-    `<div style="font-family:Segoe UI,Arial,sans-serif;color:#182132;max-width:560px;border:1px solid #dfe5ef;border-radius:12px;overflow:hidden">` +
-    `<div style="background:#4f7fe0;color:#fff;padding:14px 20px"><img src="${LOGO_URL}" alt="" width="28" height="28" style="vertical-align:middle;border-radius:6px;margin-right:10px"><span style="font-size:18px;font-weight:600;vertical-align:middle">${echapper(titre)}</span></div>` +
-    `<div style="padding:4px 20px 16px">` +
-    sec.map((x) => `<h3 style="margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#667389">${echapper(x.titre)}</h3><p style="margin:0;line-height:1.6">${x.lignes.map((l) => (x.libre ? echapper(l) : colorerPct(echapper(l)))).join("<br>")}</p>`).join("") +
-    `<p style="margin:20px 0 0;font-size:11px;color:#667389">Envoyé par Hune depuis votre ordinateur. Données différées, aucune valeur de conseil.</p></div></div>`;
-  // ntfy : même contenu en Markdown (titres, libellés en gras), avec une icône d'émoji selon le créneau.
-  const markdown = sec.map((x) => `### ${x.titre}\n${x.lignes.map((l) => (x.libre ? l : grasLibelle(l))).join("  \n")}`).join("\n\n") + "\n\n*Données différées, aucune valeur de conseil.*";
+  const html = carteHtml(
+    titre,
+    sec.map((x) => `<h3 style="margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#667389">${echapper(x.titre)}</h3><p style="margin:0;line-height:1.6">${x.lignes.map((l) => (x.libre ? echapper(l) : colorerPct(echapper(l)))).join("<br>")}</p>`).join(""),
+  );
+  // ntfy : même contenu en Markdown. Les lignes sont des puces (rendu identique partout : un simple retour à la ligne est lu
+  // tantôt comme une coupure, tantôt comme un espace selon l'application) ; le commentaire de l'IA reste en paragraphes.
+  const puces = (x: Section) => x.lignes.map((l) => `- ${grasLibelle(l.replace(/^•\s*/, ""))}`).join("\n");
+  const markdown = sec.map((x) => `### ${x.titre}\n${x.libre ? x.lignes.join("\n\n") : puces(x)}`).join("\n\n") + "\n\n*Données différées, aucune valeur de conseil.*";
   return { evenement: "recap", titre, texte, court: courtDe(d, m), html, markdown, balises: [creneau === "matin" ? "sunrise" : "city_sunset", "newspaper"] };
 }
