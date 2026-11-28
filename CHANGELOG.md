@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.1] - 2026-11-28
+
+### Corrigé
+- Réglages : la ligne sous le titre de chaque groupe n'est plus collée à la première carte (l'espacement était ignoré par la feuille de style globale).
+
 ## [0.26.0] - 2026-11-28
 
 ### Modifié

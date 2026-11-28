@@ -56,7 +56,7 @@ const GROUPES: [string, string][] = [
 /** Un groupe de réglages : titre + sections, ancre pour la navigation du haut. */
 function Groupe({ id, titre, children }: { id: string; titre: string; children: ReactNode }) {
   return (
-    <div id={`reglages-${id}`} className="scroll-mt-4 space-y-4">
+    <div id={`reglages-${id}`} className="flex scroll-mt-4 flex-col gap-4">
       <h2 className="m-0 border-b border-ligne pb-2 pt-2 text-lg font-bold">{titre}</h2>
       {children}
     </div>
