@@ -37,6 +37,27 @@
         },
         {
           "url": "https://www.coingecko.com/*"
+        },
+        {
+          "url": "https://fr.finance.yahoo.com/*"
+        },
+        {
+          "url": "https://www.boursorama.com/*"
+        },
+        {
+          "url": "https://news.google.com/*"
+        },
+        {
+          "url": "https://cryptoast.fr/*"
+        },
+        {
+          "url": "https://journalducoin.com/*"
+        },
+        {
+          "url": "https://fr.tradingview.com/*"
+        },
+        {
+          "url": "https://www.binance.com/*"
         }
       ]
     },

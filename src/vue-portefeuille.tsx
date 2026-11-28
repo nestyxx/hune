@@ -447,12 +447,9 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
         <BarreRepartition titre="Répartition par catégorie" parts={parCategorie} m={m} enChargement={enChargement} />
         {!filtreActif && <BarreRepartition titre="Répartition par plateforme" parts={parPlateforme} m={m} enChargement={enChargement} />}
       </div>
-      <p className="m-0 text-xs text-doux" title="Taux utilisés pour convertir les cotations en euros">
-        Taux de change : {Object.entries(taux).filter(([d]) => d !== "EUR" && d !== "GBp").map(([d, t]) => `1 ${d} = ${t.toFixed(4).replace(".", ",")} €`).join(" · ") || "—"}
-      </p>
 
       {/* Barre collante : filtres et totaux restent visibles quand on défile une longue liste de positions. */}
-      <div ref={barre} className="sticky top-0 z-20 -mx-6 flex flex-wrap items-center gap-x-3 gap-y-2 bg-fond px-6 py-2.5 shadow-[0_1px_0_var(--color-ligne),0_6px_14px_-8px_rgb(16_24_40/0.25)]">
+      <div ref={barre} className="sticky top-0 z-20 -mx-6 flex flex-wrap items-center gap-x-3 gap-y-2 bg-fond px-6 pb-4 pt-2.5 shadow-[0_1px_0_var(--color-ligne),0_6px_14px_-8px_rgb(16_24_40/0.25)]">
         {plateformes.length > 1 && (
           <div className="segments flex-wrap" role="group" aria-label="Plateforme" title="Afficher l'ensemble du portefeuille ou une seule plateforme">
             <button aria-pressed={!filtreActif} className="segment" onClick={() => setPlateformeFiltre(null)}>
@@ -703,9 +700,9 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
       ) : (
         // Pas de conteneur à défilement horizontal ici : il retiendrait les en-têtes collants (ils se calent sur la page, sous la barre de filtres).
         <div className="rounded-2xl border border-ligne">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
-              <tr className="border-b border-ligne [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
+              <tr className="[&>th:first-child]:rounded-tl-[15px] [&>th:last-child]:rounded-tr-[15px]">
                 {entete("symbole", "Actif", false)}
                 <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>Quantité</th>
                 <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>PAMP</th>
@@ -717,7 +714,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
                 {entete("versObjectifPct", "Objectif (TP) · Stop")}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&>tr:last-child>td]:border-b-0 [&>tr>td]:border-b [&>tr>td]:border-ligne">
               {affichees.map((l) => (
                 <LigneTableau key={l.cle} taux={taux} l={l} m={m} ouverte={ouverte === l.cle} surBascule={() => setOuverte(ouverte === l.cle ? null : l.cle)} surOuvrir={() => surOuvrir(l.cle)} majLot={majLot} suppr={(id) => surPositions((p) => p.filter((x) => x.id !== id))} ajouterLot={() => surPositions((p) => [...p, { id: crypto.randomUUID(), cle: l.cle, quantite: 0 }])} />
               ))}
@@ -725,6 +722,9 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
           </table>
         </div>
       )}
+      <p className="m-0 pb-1 text-xs text-doux" title="Taux utilisés pour convertir les cotations en euros">
+        Taux de change : {Object.entries(taux).filter(([d]) => d !== "EUR" && d !== "GBp").map(([d, t]) => `1 ${d} = ${t.toFixed(4).replace(".", ",")} €`).join(" · ") || "—"}
+      </p>
     </div>
   );
 }

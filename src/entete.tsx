@@ -8,7 +8,7 @@ import type { ConfigNotifications } from "./notifications/config";
 import type { ReperesAnalyse } from "./notifications/technique";
 import { classePct, formaterPct, formaterPrix } from "./format";
 import { IconeActif } from "./icone-actif";
-import { liensExternes } from "./liens";
+import { liensExternes, usePreferencesLiens } from "./liens";
 import { nomAffiche, useNomsCryptos } from "./noms-cryptos";
 import { bourseDe, natureYahoo, symboleAffiche } from "./noms-affiches";
 import { useIsin } from "./isin";
@@ -112,6 +112,7 @@ export function EnteteActif({ actif, cotation, prixLive, intervalle, config, sur
   const prix = prixLive ?? cotation?.prix;
   useNomsCryptos([actif]);
   const { nouvelle, nombre, marquerVu } = useActualites(actif);
+  const prefsLiens = usePreferencesLiens();
   return (
     <header className="flex items-end justify-between gap-4 px-6 pb-3 pt-5">
       <div className="min-w-0">
@@ -143,7 +144,7 @@ export function EnteteActif({ actif, cotation, prixLive, intervalle, config, sur
         </span>
         <div className="flex flex-wrap justify-end gap-1.5">
           <AnalyseTechnique actif={actif} intervalle={intervalle} config={config} surConfigurer={surConfigurer} surReperes={surReperes} />
-          {liensExternes(actif).map((l, i) => (
+          {liensExternes(actif, prefsLiens).map((l, i) => (
             <button
               key={l.url}
               className={`puce !py-[2px] text-xs ${i === 0 && nouvelle ? "!border-alerte !bg-alerte/10 !font-semibold !text-alerte" : ""}`}

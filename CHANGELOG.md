@@ -3,6 +3,15 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.25.0] - 2026-11-28
+
+### Ajouté
+- **Sources d'information au choix** (Réglages › Général › Sources d'information) : les boutons « Actualités » et « Fiche » ouvrent par défaut **Yahoo Finance en français** (au lieu de l'anglais) et **CoinMarketCap en français**. On peut choisir, séparément pour les actions/ETF et pour les cryptos : Boursorama, Google Actualités (français), Cryptoast, Journal du Coin, TradingView, Binance, CoinGecko ou Yahoo Finance en anglais. Seul le symbole ou le nom de l'actif figure dans l'adresse, ouverte dans votre navigateur au clic.
+
+### Modifié
+- **Taux de change** du portefeuille : la ligne n'est plus collée à la barre de filtres, elle est en pied du tableau.
+- **En-têtes collants du tableau** : les coins hauts restent arrondis quand on défile, et le tableau s'arrête un peu plus bas sous la barre de filtres (marge) au lieu de coller au bord.
+
 ## [0.24.0] - 2026-11-28
 
 ### Modifié

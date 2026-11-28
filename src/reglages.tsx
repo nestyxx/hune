@@ -14,6 +14,7 @@ import type { ConfigNotifications } from "./notifications/config";
 import type { EntreesRecap } from "./notifications/recap-donnees";
 import type { useSynchro } from "./sync/use-synchro";
 import { definirLogosActions, useLogosActions } from "./icone-actif";
+import { ACTUS_CRYPTO, ACTUS_TITRE, definirPreferencesLiens, FICHE_CRYPTO, FICHE_TITRE, usePreferencesLiens } from "./liens";
 import { listerCopies, type CopieAuto } from "./restauration";
 import type { PreferenceTheme } from "./theme";
 
@@ -127,6 +128,7 @@ export function PanneauReglages({ reglages, surChangement, maj, synchro, notific
   };
 
   const logos = useLogosActions();
+  const prefsLiens = usePreferencesLiens();
   return (
     <div className="apparait flex-1 space-y-5 overflow-auto p-6">
       <EnTete titre="Réglages" sousTitre="Affichage, alertes et notifications, IA, données, application." />
@@ -176,6 +178,32 @@ export function PanneauReglages({ reglages, surChangement, maj, synchro, notific
             <b>24 h glissantes</b> : le prix actuel comparé à celui d'il y a 24 heures (valeur de Binance). <b>Depuis 00:00 UTC</b> : comparé à l'ouverture du jour (01:00 en France l'hiver, 02:00 l'été), comme sur TradingView, donc la variation repart de zéro chaque nuit. S'applique à la liste, à la carte Marché et à l'en-tête. Les actions sont toujours comparées à la clôture précédente.
           </p>
 
+        </section>
+
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-1 text-base font-semibold">Sources d'information</h3>
+          <p className="m-0 mb-3 text-xs text-doux">Où mènent les boutons « Actualités » et « Fiche » au-dessus du graphique. Ils s'ouvrent dans votre navigateur, seulement quand vous cliquez, et seul le symbole ou le nom de l'actif figure dans l'adresse. Le badge rouge du nombre d'articles nouveaux se base toujours sur les titres de Yahoo Finance.</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {(
+              [
+                ["actusTitre", "Actualités des actions et ETF", ACTUS_TITRE],
+                ["actusCrypto", "Actualités des cryptos", ACTUS_CRYPTO],
+                ["ficheTitre", "Fiche des actions et ETF", FICHE_TITRE],
+                ["ficheCrypto", "Fiche des cryptos", FICHE_CRYPTO],
+              ] as const
+            ).map(([cle, libelle, options]) => (
+              <label key={cle} className="block text-sm">
+                <span className="mb-1 block text-xs text-doux">{libelle}</span>
+                <select className="champ w-full" value={prefsLiens[cle]} onChange={(e) => definirPreferencesLiens({ ...prefsLiens, [cle]: e.target.value })}>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
         </section>
 
         <section className="rounded-2xl border border-ligne bg-carte p-5">
