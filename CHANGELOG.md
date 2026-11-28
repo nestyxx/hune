@@ -3,6 +3,16 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.21.0] - 2026-11-28
+
+### Ajouté
+- **Analyse technique** : bouton « Analyse technique » dans l'en-tête du graphique. Pour l'intervalle affiché, Hune calcule (sans IA) la tendance à trois horizons, les **supports et résistances** (regroupés, avec leur nombre de touches), les **signaux de retournement** (divergences RSI, avalements, marteau, étoile filante, doji sur un niveau, croisements MACD et 50/200, RSI en surachat ou survente, sorties de Bollinger) et des **scénarios d'étude** : rebond sur un support, cassure d'une résistance, rejet, cassure d'un support, chacun avec sa zone à surveiller, son niveau d'invalidation, ses objectifs et son rapport gain/risque. Chaque signal est marqué « observé » ou « à confirmer », chaque scénario « dans le sens de la tendance » ou « à contre-courant ». Ce sont des repères de lecture, jamais des ordres.
+- **Interprétation par l'IA** (si OpenRouter est configuré) : l'IA commente cette lecture calculée (solidité de la tendance, qualité des niveaux, ce qui manque pour confirmer un retournement, conditions de validation et d'invalidation) sans pouvoir inventer de chiffre, en scénarios conditionnels, sans ordre d'achat ni de vente. Elle ne reçoit ni votre portefeuille ni d'autre donnée.
+- **Portefeuille : filtre par catégorie**, en plus du filtre par plateforme.
+
+### Modifié
+- **Portefeuille avec beaucoup de positions** : la barre de filtres (plateformes, catégorie, devise, recherche, et le nombre de lignes avec valeur et performance de ce qui est affiché) et les **en-têtes de colonnes restent en haut** quand on fait défiler la liste.
+
 ## [0.20.0] - 2026-11-28
 
 ### Ajouté

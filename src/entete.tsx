@@ -2,7 +2,9 @@ import { Check, ExternalLink, Newspaper, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fournisseur } from "./donnees";
 import { actualiteNouvelle, actualitesActif, nombreNouvelles, type Actualite } from "./donnees/actualites";
-import { cleActif, type Actif, type Cotation } from "./donnees/types";
+import { cleActif, type Actif, type Cotation, type Intervalle } from "./donnees/types";
+import { AnalyseTechnique } from "./notifications/analyse-technique";
+import type { ConfigNotifications } from "./notifications/config";
 import { classePct, formaterPct, formaterPrix } from "./format";
 import { IconeActif } from "./icone-actif";
 import { liensExternes } from "./liens";
@@ -104,7 +106,7 @@ function PastilleIsin({ actif }: { actif: Actif }) {
 }
 
 /** Bandeau au-dessus du graphique : actif, prix, variation et — surtout — nature des données (temps réel ou différées). */
-export function EnteteActif({ actif, cotation, prixLive }: { actif: Actif; cotation?: Cotation; prixLive: number | null }) {
+export function EnteteActif({ actif, cotation, prixLive, intervalle, config, surConfigurer }: { actif: Actif; cotation?: Cotation; prixLive: number | null; intervalle: Intervalle; config: ConfigNotifications; surConfigurer: () => void }) {
   const f = fournisseur(actif.source);
   const prix = prixLive ?? cotation?.prix;
   useNomsCryptos([actif]);
@@ -138,7 +140,8 @@ export function EnteteActif({ actif, cotation, prixLive }: { actif: Actif; cotat
         >
           {f.differe ? "● Données différées" : "● Temps réel"} · {f.nom}
         </span>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <AnalyseTechnique actif={actif} intervalle={intervalle} config={config} surConfigurer={surConfigurer} />
           {liensExternes(actif).map((l, i) => (
             <button
               key={l.url}

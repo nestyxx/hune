@@ -650,7 +650,7 @@ export default function App() {
               <div className={onglet === "graphique" ? "apparait flex min-h-0 flex-1 flex-col" : "hidden"}>
                 {actifSelectionne ? (
                   <>
-                    <EnteteActif actif={actifSelectionne} cotation={cotations[cleActif(actifSelectionne)]} prixLive={prixLive} />
+                    <EnteteActif actif={actifSelectionne} cotation={cotations[cleActif(actifSelectionne)]} prixLive={prixLive} intervalle={intervalle} config={notifs.config} surConfigurer={() => setOnglet("reglages")} />
                     <Graphique
                       actif={actifSelectionne}
                       intervalle={intervalle}

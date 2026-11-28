@@ -1,6 +1,8 @@
 import { envoyerHttp, couper } from "./canaux";
 import { SECRETS } from "./secrets";
+import { formaterPrix } from "../format";
 import type { DonneesRecap } from "./recap";
+import type { LectureTechnique } from "./technique";
 
 /**
  * Analyse de marché par une IA, via OpenRouter (https://openrouter.ai) : une seule clé donne accès à de nombreux modèles.
@@ -71,4 +73,38 @@ export async function interroger(modele: string, systeme: string, utilisateur: s
     delai_s: 90,
   });
   return couper(extraireReponseIA(corps), 6000);
+}
+
+// ---------------------------------------------------------------- analyse technique d'un actif
+
+const SYSTEME_TECHNIQUE = `Tu es un analyste technique rigoureux et prudent. On te donne une lecture technique CALCULÉE par programme (tendance, niveaux, signaux, scénarios d'étude). Ton rôle est de l'interpréter pour un lecteur averti, pas de la recalculer : n'invente aucun niveau ni aucun chiffre, et dis-le si une donnée manque.
+Écris en français, en 250 à 350 mots, en paragraphes courts et tirets, sans titres markdown ni tableaux. Aborde dans l'ordre : 1) la tendance et sa solidité (les horizons concordent-ils ?), 2) les niveaux clés et leur qualité (nombre de touches), 3) les signaux de retournement : ce qui est observé, ce qui manquerait pour le confirmer, et le risque de faux signal, 4) les scénarios d'étude : conditions de validation, niveau d'invalidation, rapport gain/risque, en précisant s'ils vont dans le sens de la tendance, 5) ce qui changerait ta lecture.
+Formule tout en scénarios conditionnels (« si… alors… », « tant que… »), jamais sous forme d'ordre : pas d'« achète » ni de « vends », rien sur la taille de position ni sur la situation personnelle du lecteur. Termine par une phrase rappelant qu'il s'agit d'une lecture technique indicative et non d'un conseil financier.`;
+
+const nombre = (v: number | null | undefined, d = 1) => (v == null ? "n/d" : v.toFixed(d));
+
+/** Résumé chiffré de la lecture technique, envoyé à l'IA. */
+export function resumeTechnique(nom: string, l: LectureTechnique): string {
+  const p = formaterPrix;
+  const lignes = [
+    `Actif : ${nom} · intervalle ${l.intervalle} · ${l.nbBougies} bougies · prix ${p(l.prix)}`,
+    `Tendance : court terme ${l.tendance.court}, moyen terme ${l.tendance.moyen}, long terme ${l.tendance.long ?? "indéterminé (historique trop court)"}`,
+    `Moyennes : SMA20 ${p(l.moyennes.sma20)}, SMA50 ${p(l.moyennes.sma50)}, SMA200 ${p(l.moyennes.sma200)}`,
+    `RSI 14 : ${nombre(l.rsi, 0)} · histogramme MACD : ${nombre(l.macdHistogramme, 4)} · position dans Bollinger : ${l.bollingerPct == null ? "n/d" : `${(l.bollingerPct * 100).toFixed(0)} %`}`,
+    `Volatilité (ATR 14) : ${p(l.atr)} (${nombre(l.atrPct)} % du prix) · volume récent / moyen : ${nombre(l.volumeRelatif, 2)}`,
+    `Plus haut sur la période : ${p(l.plusHaut.prix)} (${nombre(l.plusHaut.distancePct)} %) · plus bas : ${p(l.plusBas.prix)} (+${nombre(l.plusBas.distancePct)} %)`,
+    `Résistances : ${l.resistances.map((x) => `${p(x.prix)} (${x.touches} touche${x.touches > 1 ? "s" : ""})`).join(", ") || "aucune détectée"}`,
+    `Supports : ${l.supports.map((x) => `${p(x.prix)} (${x.touches} touche${x.touches > 1 ? "s" : ""})`).join(", ") || "aucun détecté"}`,
+    "Signaux :",
+    ...(l.signaux.length ? l.signaux.map((s) => `- [${s.fiabilite}] ${s.titre} (${s.sens}) : ${s.detail}`) : ["- aucun signal notable"]),
+    "Scénarios d'étude (calculés) :",
+    ...(l.scenarios.length
+      ? l.scenarios.map((s) => `- ${s.nom} (${s.sens}, ${s.alignee ? "dans le sens de la tendance moyenne" : "à contre-courant de la tendance moyenne"}) : ${s.zone ? `zone ${p(s.zone[0])}–${p(s.zone[1])}` : s.declencheur}, invalidation ${p(s.invalidation)}, objectifs ${s.objectifs.map(p).join(" puis ")}, gain/risque ${s.ratio ?? "n/d"}`)
+      : ["- aucun scénario net : le prix est loin de tout niveau"]),
+  ];
+  return lignes.join("\n");
+}
+
+export function construireInviteTechnique(nom: string, l: LectureTechnique): { systeme: string; utilisateur: string } {
+  return { systeme: SYSTEME_TECHNIQUE, utilisateur: `Interprète cette lecture technique.\n\n${resumeTechnique(nom, l)}` };
 }

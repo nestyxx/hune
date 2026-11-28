@@ -158,9 +158,26 @@ function PrixLot({ lot, devise, taux, majLot }: { lot: Position; devise: string 
 /** Portefeuille d'un seul coup d'œil ou d'une seule plateforme (positions sans plateforme : « Non précisée »). */
 const SANS_PLATEFORME = "Non précisée";
 
+/** En-tête de colonne qui reste visible sous la barre de filtres (voir `--haut-barre`). */
+const ENTETE_COLLANT = "sticky top-[var(--haut-barre,0px)] z-10 bg-carte";
+
 export function VuePortefeuille({ actifs, categories, cotations, devise, surDevise, tri, surTri, periode, surPeriode, theme, positions: toutesPositions, surPositions, surAjouterActifs, surOuvrir, surAlertesObjectifs, alertesExistantes }: Props) {
   const choixCsv = useRef<HTMLInputElement>(null);
   const [plateformeFiltre, setPlateformeFiltre] = useState<string | null>(null);
+  const [categorieFiltre, setCategorieFiltre] = useState<string | null>(null);
+  const racine = useRef<HTMLDivElement>(null);
+  const barre = useRef<HTMLDivElement>(null);
+  // La barre de filtres reste en haut quand on défile ; les en-têtes du tableau se calent juste dessous (hauteur mesurée : la barre peut passer sur deux lignes).
+  useEffect(() => {
+    const b = barre.current;
+    const r = racine.current;
+    if (!b || !r) return;
+    const maj = () => r.style.setProperty("--haut-barre", `${b.offsetHeight}px`);
+    maj();
+    const o = new ResizeObserver(maj);
+    o.observe(b);
+    return () => o.disconnect();
+  }, []);
   const [vue, setVue] = useState<"actifs" | "transactions">("actifs");
   const [fichierCsv, setFichierCsv] = useState<File | null>(null);
   const [devises, setDevises] = useState<Record<string, string>>({});
@@ -191,11 +208,18 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
   // Plateformes présentes (pour le filtre) ; un filtre qui ne correspond plus à rien (plateforme supprimée) est ignoré.
   const plateformes = useMemo(() => [...new Set(toutesPositions.map((p) => p.plateforme ?? SANS_PLATEFORME))].sort((a, b) => a.localeCompare(b, "fr")), [toutesPositions]);
   const filtreActif = plateformeFiltre && plateformes.includes(plateformeFiltre) ? plateformeFiltre : null;
-  /** Positions affichées : toutes, ou celles de la plateforme choisie. */
-  const positions = useMemo(() => (filtreActif ? toutesPositions.filter((p) => (p.plateforme ?? SANS_PLATEFORME) === filtreActif) : toutesPositions), [toutesPositions, filtreActif]);
-
   useNomsCryptos(actifs);
   const actifsParCle = useMemo(() => Object.fromEntries(actifs.map((a) => [cleActif(a), a])), [actifs]);
+  const categoriesPresentes = useMemo(() => [...new Set(toutesPositions.flatMap((p) => (actifsParCle[p.cle] ? [categorieDe(actifsParCle[p.cle], categories)] : [])))].sort((a, b) => a.localeCompare(b, "fr")), [toutesPositions, actifsParCle, categories]);
+  const categorieActive = categorieFiltre && categoriesPresentes.includes(categorieFiltre) ? categorieFiltre : null;
+  /** Positions affichées : toutes, ou celles de la plateforme et de la catégorie choisies. */
+  const positions = useMemo(
+    () =>
+      toutesPositions.filter(
+        (p) => (!filtreActif || (p.plateforme ?? SANS_PLATEFORME) === filtreActif) && (!categorieActive || (actifsParCle[p.cle] != null && categorieDe(actifsParCle[p.cle], categories) === categorieActive)),
+      ),
+    [toutesPositions, filtreActif, categorieActive, actifsParCle, categories],
+  );
   const clesDetenues = useMemo(() => [...new Set(toutesPositions.map((p) => p.cle))].filter((c) => actifsParCle[c]), [toutesPositions, actifsParCle]);
 
   // Devise de chaque actif détenu (une seule fois par actif ; mise en cache côté source).
@@ -310,7 +334,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
   const enChargement = lignes.length > 0 && tot.nonValorisees === lignes.length;
 
   const entete = (col: Colonne, libelle: string, droite = true) => (
-    <th className={`cursor-pointer select-none whitespace-nowrap px-2 py-2 font-normal text-doux hover:text-texte ${droite ? "text-right" : "text-left"}`} onClick={() => surTri({ col, sens: tri.col === col ? (-tri.sens as 1 | -1) : -1 })}>
+    <th className={`${ENTETE_COLLANT} cursor-pointer select-none whitespace-nowrap px-2 py-2 font-normal text-doux hover:text-texte ${droite ? "text-right" : "text-left"}`} onClick={() => surTri({ col, sens: tri.col === col ? (-tri.sens as 1 | -1) : -1 })}>
       {libelle} {tri.col === col ? (tri.sens === -1 ? <ChevronDown size={12} className="inline" /> : <ChevronUp size={12} className="inline" />) : ""}
     </th>
   );
@@ -358,21 +382,8 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
   const majLot = (id: string, patch: Partial<Position>) => surPositions((l) => l.map((p) => (p.id === id ? { ...p, ...patch, estimee: "quantite" in patch ? false : p.estimee } : p)));
 
   return (
-    <div className="apparait flex-1 space-y-5 overflow-auto p-6">
+    <div ref={racine} className="apparait flex-1 space-y-5 overflow-auto p-6">
       <EnTete titre="Portefeuille" sousTitre={`Valeur en ${devise === "USD" ? "dollars" : "euros"}, plus-values latentes et répartition de vos positions. Lecture seule : rien n'est envoyé nulle part.`} />
-      {plateformes.length > 1 && (
-        <div className="segments flex-wrap" role="group" aria-label="Plateforme" title="Afficher l'ensemble du portefeuille ou une seule plateforme">
-          <button aria-pressed={!filtreActif} className="segment" onClick={() => setPlateformeFiltre(null)}>
-            Vue d'ensemble
-          </button>
-          {plateformes.map((pf) => (
-            <button key={pf} aria-pressed={filtreActif === pf} className="segment" onClick={() => setPlateformeFiltre(pf)}>
-              {pf}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="carte-info p-4">
           <div className="text-xs text-doux">Valeur totale</div>
@@ -438,7 +449,30 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
         Taux de change : {Object.entries(taux).filter(([d]) => d !== "EUR" && d !== "GBp").map(([d, t]) => `1 ${d} = ${t.toFixed(4).replace(".", ",")} €`).join(" · ") || "—"}
       </p>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Barre collante : filtres et totaux restent visibles quand on défile une longue liste de positions. */}
+      <div ref={barre} className="sticky top-0 z-20 -mx-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ligne bg-fond px-6 py-2">
+        {plateformes.length > 1 && (
+          <div className="segments flex-wrap" role="group" aria-label="Plateforme" title="Afficher l'ensemble du portefeuille ou une seule plateforme">
+            <button aria-pressed={!filtreActif} className="segment" onClick={() => setPlateformeFiltre(null)}>
+              Toutes
+            </button>
+            {plateformes.map((pf) => (
+              <button key={pf} aria-pressed={filtreActif === pf} className="segment" onClick={() => setPlateformeFiltre(pf)}>
+                {pf}
+              </button>
+            ))}
+          </div>
+        )}
+        {categoriesPresentes.length > 1 && (
+          <select className="champ" aria-label="Catégorie" title="Ne voir qu'une catégorie" value={categorieActive ?? ""} onChange={(e) => setCategorieFiltre(e.target.value || null)}>
+            <option value="">Toutes les catégories</option>
+            {categoriesPresentes.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="segments" role="group" aria-label="Devise d'affichage" title="Devise d'affichage du portefeuille (mémorisée)">
           {(["EUR", "USD"] as const).map((d) => (
             <button key={d} aria-pressed={devise === d} className="segment" onClick={() => surDevise(d)}>
@@ -446,7 +480,15 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
             </button>
           ))}
         </div>
-        <input className="champ" placeholder="Filtrer…" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
+        <input className="champ w-36" placeholder="Filtrer…" value={filtre} onChange={(e) => setFiltre(e.target.value)} />
+        {!enChargement && lignes.length > 0 && (
+          <span className="ml-auto whitespace-nowrap text-xs text-doux" title="Totaux de ce qui est affiché (plateforme et catégorie appliquées)">
+            {affichees.length} ligne{affichees.length > 1 ? "s" : ""} · <span className="font-mono text-texte">{m(tot.valeurEur)}</span> · <span className={classePct(tot.pnlPct)}>{formaterPct(tot.pnlPct)}</span>
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
         <button className="bouton bouton-actif" onClick={() => setFormulaire(formulaire ? null : { cle: actifs[0] ? cleActif(actifs[0]) : "", quantite: "", pamp: "", objectif: "", stop: "", plateforme: "", saisie: "" })}>
           <Plus size={14} /> Ajouter une position
         </button>
@@ -657,14 +699,15 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
           </div>
         )
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-ligne">
+        // Pas de conteneur à défilement horizontal ici : il retiendrait les en-têtes collants (ils se calent sur la page, sous la barre de filtres).
+        <div className="rounded-2xl border border-ligne">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-ligne">
+              <tr className="border-b border-ligne [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
                 {entete("symbole", "Actif", false)}
-                <th className="px-2 py-2 text-right font-normal text-doux">Quantité</th>
-                <th className="px-2 py-2 text-right font-normal text-doux">PAMP</th>
-                <th className="px-2 py-2 text-right font-normal text-doux">Prix</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>Quantité</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>PAMP</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>Prix</th>
                 {entete("valeurEur", "Valeur")}
                 {entete("pnlPct", "P&L %")}
                 {entete("pnlEur", `P&L ${symbole}`)}
