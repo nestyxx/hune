@@ -317,6 +317,7 @@ describe("IA", () => {
   });
   it("lit la réponse d'OpenRouter ou son erreur", () => {
     expect(extraireReponseIA('{"choices":[{"message":{"content":"  Bonjour  "}}]}')).toBe("Bonjour");
+    expect(extraireReponseIA('{"choices":[{"message":{"content":"## Titre\\n**Gras** et texte"}}]}')).toBe("Titre\nGras et texte");
     expect(() => extraireReponseIA('{"error":{"message":"Insufficient credits"}}')).toThrow("Insufficient credits");
     expect(() => extraireReponseIA('{"choices":[]}')).toThrow(/rien répondu/);
     expect(() => extraireReponseIA("<html>")).toThrow(/illisible/);

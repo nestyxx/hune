@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.25.2] - 2026-11-28
+
+### Corrigé
+- Les réponses de l'IA s'affichent en **texte brut** : les modèles ajoutent parfois du Markdown (`**gras**`, titres `##`) malgré la consigne, et les astérisques apparaissaient tels quels dans l'analyse, le récap et les messages.
+
 ## [0.25.1] - 2026-11-28
 
 ### Corrigé

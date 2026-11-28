@@ -59,7 +59,8 @@ export function extraireReponseIA(corps: string): string {
     if (j.choices?.[0]?.finish_reason === "length") throw new Error("Le modèle a épuisé sa limite de réponse en réfléchissant avant d'écrire. Réessayez ou choisissez un modèle sans réflexion (Réglages › Intelligence artificielle › Parcourir).");
     throw new Error("L'IA n'a rien répondu (essayez un autre modèle).");
   }
-  return texte.trim();
+  // Les modèles mettent parfois du Markdown malgré la consigne : l'affichage et les messages sont en texte brut.
+  return texte.replace(/\*\*/g, "").replace(/^#{1,6}\s+/gm, "").trim();
 }
 
 /** Jetons en plus de la réponse attendue : les modèles à réflexion (GLM, DeepSeek R1, o-series…) y consomment leur raisonnement. Seuls les jetons réellement produits sont facturés. */
