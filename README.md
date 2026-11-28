@@ -3,13 +3,14 @@
 <h1 align="center">Hune</h1>
 
 <p align="center"><strong>Suivez vos cryptos et vos actions sur un seul écran, en local, sans compte ni abonnement.</strong><br>
-<em>A free, local, read-only desktop app to track crypto and stocks: charts, indicators, alerts, portfolio.</em></p>
+<em>A free, local, read-only desktop app to track crypto and stocks: charts, technical analysis, alerts, portfolio, optional AI and phone notifications. French interface.</em></p>
 
 <p align="center">
   <a href="https://github.com/nestyxx/hune/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/nestyxx/hune?label=version&color=4f7fe0"></a>
   <a href="https://github.com/nestyxx/hune/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/nestyxx/hune/ci.yml?branch=main&label=tests"></a>
   <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-4f7fe0"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%2F%2011-4f7fe0">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-11%2B-4f7fe0">
 </p>
 
 <p align="center">
@@ -21,29 +22,89 @@
 
 > *La hune : la plateforme en haut du mât d'un navire, d'où l'on guette l'horizon.*
 
+## Sommaire
+
+[Pourquoi Hune ?](#pourquoi-hune-) · [Installer](#installer) · [Premiers pas](#premiers-pas) · [Graphique](#graphique) · [Analyse technique](#analyse-technique) · [Alertes](#alertes) · [Portefeuille](#portefeuille) · [Marché](#marché) · [Notifications à distance et récap](#notifications-à-distance-et-récap-quotidien) · [Intelligence artificielle](#intelligence-artificielle-facultative) · [Réglages](#réglages) · [Données et sauvegardes](#données-synchronisation-et-sauvegardes) · [Confidentialité](#confidentialité-et-réseau) · [Limites](#limites-à-connaître)
+
 ## Pourquoi Hune ?
 
-Hune réunit ce qui sert au quotidien (graphiques, indicateurs, alertes, portefeuille) dans une petite application Windows **gratuite, légère et privée** :
+Hune réunit ce qui sert au quotidien (graphiques, indicateurs, alertes, portefeuille) dans une petite application **gratuite, légère et privée**.
 
-- **Lecture seule** : aucune fonction de trading, aucun accès à un compte de courtier, aucune clé API obligatoire (les clés des notifications et de l'IA, facultatives, restent dans le coffre de Windows).
-- **Tout reste chez vous** : watchlist, positions et alertes sont dans un fichier local. Pas de compte, pas de serveur, pas de télémétrie.
-- **Ça tourne en arrière-plan** : fermez la fenêtre, Hune continue de surveiller vos alertes depuis la zone de notification et vous prévient par une notification Windows, et si vous le voulez sur votre téléphone : **ntfy, e-mail (SMTP), SMS (Brevo, OVH), Telegram, Discord ou webhook**, avec un **récap quotidien** (matin et/ou soir) et une **analyse du marché par IA** (OpenRouter), ainsi qu'une **analyse technique** par actif (niveaux, signaux de retournement, scénarios d'étude), le tout configuré dans Réglages.
+- **Lecture seule.** Aucune fonction de trading, aucun accès à un compte de courtier, aucune clé API obligatoire.
+- **Tout reste chez vous.** Watchlist, positions et alertes sont dans un fichier local. Pas de compte, pas de serveur, pas de télémétrie. Les mots de passe, jetons et clés (facultatifs : notifications, IA) sont rangés dans le **coffre du système** (Windows, Trousseau macOS), jamais dans un fichier de Hune.
+- **Elle veille à votre place.** Fermez la fenêtre : Hune continue de surveiller vos alertes depuis la zone de notification et vous prévient sur l'ordinateur, et si vous le voulez sur votre téléphone.
+- **En français.** Interface, actualités et fiches (sources au choix) sont en français par défaut.
 
-## Ce qu'elle sait faire
+## Installer
 
-### Graphiques et indicateurs
+### Windows
 
-Chandeliers de **15 min à 1 mois** (15 min, 1 h, 4 h, 1 j, 1 sem, 1 mois), Heikin-Ashi, ligne ou aire. SMA, EMA, bandes de Bollinger, RSI, MACD, stochastique et volume, tous **paramétrables**, avec échelle logarithmique, légende OHLC et recentrage en un geste (vue par défaut : journalier, 6 mois, volume + SMA + EMA + RSI). Cryptos en temps réel via Binance, actions via Yahoo Finance (données différées).
+1. Téléchargez `Hune_X.Y.Z_x64-setup.exe` depuis la [dernière release](https://github.com/nestyxx/hune/releases/latest).
+2. Lancez-le : l'installation se fait pour votre utilisateur, sans droits administrateur.
+3. L'installeur n'est pas signé par un certificat de signature de code : **Windows SmartScreen** peut afficher « Windows a protégé votre ordinateur ». Cliquez sur *Informations complémentaires* puis *Exécuter quand même*. Le code source est ici : vous pouvez le relire ou compiler vous-même (voir [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-**Analyse** : les **valeurs des plus hauts et plus bas dominants** sont écrites sur le graphique (bouton « Hauts / bas », nombre d'étiquettes adapté au zoom).
+Prérequis : Windows 10 ou 11 (WebView2, déjà présent sur Windows 11). Hune se met ensuite à jour toute seule : une bannière propose l'installation (mises à jour **signées**, rien n'est installé sans votre clic), et une copie de vos données est faite juste avant.
 
-**Outils de tracé** : ligne horizontale, ligne de tendance, rayon, retracement de **Fibonacci** et gomme. Les tracés sont mémorisés par actif, suivent le zoom et **se déplacent à la souris** (par le corps ou par une extrémité). Un **aimant** (bouton en forme d'aimant, activé par défaut) cale les tracés, les alertes que l'on déplace et le niveau « Alerter si… » du clic droit sur l'ouverture, le plus haut, le plus bas ou la clôture de la bougie voisine, comme sur TradingView. **Votre portefeuille sur le graphique** : PAMP, objectif (TP), stop loss et repères d'achat/vente de vos transactions importées.
+### Mac
 
-**Historique long** : à partir du journalier, choisissez la profondeur *Standard*, *5 ans* ou *Max*, ou **dézoomez simplement** : au-delà de la première bougie, Hune charge la profondeur suivante. Binance remonte jusqu'au début de la cotation de la paire (BTC/USDC : 2018, BTC/USDT : 2017) ; Yahoo remonte jusqu'à l'introduction en bourse (Microsoft : 1986) ou à la création de la crypto (BTC : 2014). Aucune clé n'est nécessaire. En intraday, les sources limitent elles-mêmes la profondeur.
+Téléchargez `Hune_X.Y.Z_macOS_universel.dmg` (un seul fichier pour les Mac Apple Silicon et Intel, macOS 11 ou plus récent), ouvrez-le et glissez Hune dans *Applications*. L'application n'est **pas signée par Apple** : au premier lancement, clic droit sur Hune › *Ouvrir* › *Ouvrir*, ou, si macOS la déclare « endommagée », `xattr -dr com.apple.quarantine /Applications/Hune.app` dans le Terminal. Fermer la fenêtre garde Hune dans la barre de menus ; `Cmd+Q` quitte. Les mises à jour automatiques ne sont pas encore proposées sur Mac. Cette version est récente et peu testée : les retours sont les bienvenus.
 
-### Alertes
+## Premiers pas
 
-Prix, variation en %, RSI, cours qui franchit une moyenne mobile, croisement MACD/signal, croisement de moyennes (golden / death cross). Une alerte se déclenche **une seule fois** puis se réarme d'un clic. Elles sont **tracées sur le graphique**, un **clic droit** sur le cours crée une alerte à ce niveau, et le bouton crayon permet de **modifier** une alerte existante. Sur le graphique, une alerte de prix se **déplace à la souris** (glisser la ligne) ou s'édite d'un double-clic.
+1. Tapez un symbole, un nom ou un ISIN dans la recherche (`Ctrl+K`) : `BTC`, `AAPL`, `LVMH`, `FR0000121014`… puis `Entrée`.
+2. Faites un **clic droit sur le graphique** pour être prévenu à un niveau de prix, ou ouvrez l'onglet **Alertes**.
+3. Dans **Portefeuille**, ajoutez vos positions (ou importez un CSV de transactions).
+4. Dans **Réglages**, choisissez votre thème, vos sources d'information et, si vous le souhaitez, vos notifications sur téléphone.
+5. Exportez de temps en temps une sauvegarde (**Réglages › Données**) : c'est aussi le moyen de changer de poste.
+
+Vous avez déjà vos positions dans un tableur ? Voir [`scripts/importer-excel.py`](scripts/importer-excel.py).
+
+---
+
+## Graphique
+
+Chandeliers de **15 min à 1 mois** (15 min, 1 h, 4 h, 1 j, 1 sem, 1 mois), Heikin-Ashi, ligne ou aire. Cryptos en **temps réel** via Binance, actions, ETF, indices, matières premières et devises via Yahoo Finance (données différées). Vue par défaut : journalier, 6 mois, volume + SMA + EMA + RSI.
+
+| | |
+|---|---|
+| **Indicateurs** | SMA, EMA, bandes de Bollinger, RSI, MACD, stochastique, volume. Tous paramétrables (périodes, couleurs), échelle logarithmique, légende OHLC, recentrage en un geste (`R` ou double-clic). |
+| **Hauts et bas** | Les valeurs des plus hauts et plus bas dominants s'écrivent sur le graphique (bouton « Hauts / bas », nombre d'étiquettes adapté au zoom). |
+| **Outils de tracé** | Ligne horizontale, ligne de tendance, rayon, retracement de **Fibonacci**, gomme. Mémorisés par actif, ils suivent le zoom et se déplacent à la souris. Un **aimant** (activé par défaut) cale tracés et alertes sur l'ouverture, le plus haut, le plus bas ou la clôture de la bougie voisine. |
+| **Votre portefeuille sur le graphique** | PAMP, objectif (TP), stop loss et repères d'achat/vente de vos transactions importées. |
+| **Historique long** | À partir du journalier : *Standard*, *5 ans* ou *Max*, ou dézoomez simplement, Hune charge la profondeur suivante. Binance remonte jusqu'au début de la paire, Yahoo jusqu'à l'introduction en bourse. Aucune clé n'est nécessaire. |
+| **Actualités et fiche** | Deux boutons au-dessus du graphique ouvrent, dans votre navigateur, les actualités et la fiche de l'actif sur la source de votre choix (voir [Réglages](#réglages)). Un badge rouge indique le nombre d'articles de moins de 24 h que vous n'avez pas ouverts. |
+| **Noms lisibles** | « OVHcloud » et non « OVH.PA », avec la place de cotation et l'**ISIN** (copiable en un clic, corrigeable). |
+
+La liste d'actifs se classe **à la main par glisser-déposer** (« Mon ordre », y compris d'une catégorie à l'autre), avec logos, mini-courbes de 7 jours et affichage sur une ligne par actif pour en voir davantage.
+
+## Analyse technique
+
+Le bouton **Analyse technique** (en haut à droite du graphique) ouvre un panneau qui lit le graphique à votre place, **par calcul** (aucune IA nécessaire), pour l'intervalle affiché.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/captures/analyse-sombre.png">
+    <img alt="Panneau d'analyse technique : tendances, supports et résistances, signaux et scénarios d'étude" src="docs/captures/analyse-clair.png" width="900">
+  </picture>
+</p>
+
+- **Tendance** à court, moyen et long terme (moyennes mobiles 20, 50 et 200 et leur pente), RSI, volatilité (ATR), volume récent, distance au plus haut.
+- **Supports et résistances** détectés sur les sommets et creux, regroupés par zones et classés par **nombre de touches**, et **tracés sur le graphique** (case à cocher).
+- **Signaux de retournement et de momentum** : RSI en zone extrême, croisement MACD, croisement des moyennes 50/200, sortie des bandes de Bollinger, divergences de RSI, figures de chandeliers.
+- **Scénarios d'étude** : rebond sur un support, cassure d'une résistance, rejet, cassure d'un support. Chacun donne la **zone à surveiller**, le **niveau d'invalidation**, les **objectifs**, le **rapport gain/risque**, et précise s'il va **dans le sens de la tendance** ou à contre-courant. Un bouton **« Tracer sur le graphique »** dessine zone, invalidation et objectifs.
+- **Plusieurs intervalles à la fois** (1 h, 4 h, 1 j, 1 sem) : tableau de tendances, indication de concordance (ou non) des horizons, et **niveaux confluents** (support ou résistance vus sur plusieurs intervalles).
+- **Interprétation par l'IA** (facultative, voir plus bas) : un commentaire rédigé de la lecture calculée.
+
+> Ce sont des repères de lecture : des situations de graphique, pas des ordres. Ce n'est ni un conseil en investissement, ni un ordre, ni une recommandation d'achat ou de vente.
+
+## Alertes
+
+Prix, variation en %, RSI, franchissement d'une moyenne mobile, croisement MACD/signal, croisement de moyennes (golden / death cross). Une alerte se déclenche **une seule fois** puis se réarme d'un clic.
+
+- Elles sont **tracées sur le graphique** ; un **clic droit** sur le cours crée une alerte à ce niveau ; une alerte de prix se **déplace à la souris** (glisser la ligne) ou s'édite d'un double-clic.
+- L'onglet **Alertes** les liste, filtrables (armées, déclenchées), groupables par actif, avec la distance au prix actuel.
+- Chaque objectif (TP) et stop loss du portefeuille crée son alerte tout seul.
+- Quand une alerte se déclenche : notification sur l'ordinateur, et sur votre téléphone si vous avez configuré un canal.
 
 <p align="center">
   <picture>
@@ -52,11 +113,17 @@ Prix, variation en %, RSI, cours qui franchit une moyenne mobile, croisement MAC
   </picture>
 </p>
 
-### Portefeuille
+## Portefeuille
 
-Saisissez vos lots (quantité, prix d'achat moyen, objectif, stop loss, plateforme) : Hune calcule la **valeur en euros ou en dollars** (bascule d'un clic, choix mémorisé, conversion des devises), le **P&L latent**, le poids de chaque ligne, la distance à l'objectif et la répartition par catégorie et par plateforme. Chaque objectif crée tout seul son alerte « prix ≥ objectif », et chaque stop loss son alerte « prix ≤ stop » (elles suivent le niveau si vous le modifiez), et Hune crée au lancement celles des niveaux déjà saisis (supprimez une alerte, elle ne revient pas). Sous chaque niveau, Hune indique **ce que vaudrait la position** s'il était atteint, et la carte de valeur totale ce que vaudrait le portefeuille aux objectifs et aux stops. Une pastille rouge signale les alertes et objectifs atteints. Le PAMP et l'objectif se notent en euros ou en dollars, quelle que soit la devise de cotation de l'actif : la devise choisie est mémorisée par lot et Hune fait les conversions partout. Vous avez un historique d'achats et de ventes (export CoinMarketCap, courtier, exchange) ? **Importez le CSV** : Hune reconstitue quantités et prix d'achat moyens, et vous montre le résultat avant d'écrire quoi que ce soit.
+Saisissez vos lots (quantité, prix d'achat moyen, objectif, stop loss, plateforme) ou **importez un CSV** d'historique (export CoinMarketCap, courtier, exchange) : Hune reconstitue quantités et PAMP et **vous montre le résultat avant d'écrire quoi que ce soit**.
 
-Un **graphique de l'évolution de la valeur** (24 h à tout l'historique, reconstitué localement à partir de vos transactions et des cours), la variation du jour, la **base de coût**, la meilleure et la moins bonne performance, un **filtre par plateforme** (Ledger, PEA, exchange…) et un onglet **Transactions** (avec le **gain réalisé** de chaque vente) complètent la vue ; répartition en **camembert**, et **export CSV** des positions et des transactions pour Excel. Les cryptos s'affichent avec leur **icône**, embarquée dans l'application : aucune image n'est téléchargée, donc rien ne révèle ce que vous suivez.
+- **Valeurs** en euros ou en dollars (bascule d'un clic, choix mémorisé, conversion des devises au taux du jour), **P&L latent**, poids de chaque ligne, distance à l'objectif.
+- **Aux objectifs / aux stops** : ce que vaudrait chaque position, et le portefeuille entier, si ces niveaux étaient atteints.
+- **Graphique de l'évolution de la valeur** (24 h à tout l'historique), reconstitué localement à partir de vos transactions et des cours.
+- **Filtres** par plateforme (Ledger, PEA, exchange…) et par catégorie, devise, texte. La barre de filtres reste **collée en haut** quand on fait défiler une longue liste, avec les en-têtes de colonnes et les totaux de ce qui est affiché.
+- Répartition par catégorie et par plateforme, meilleure et moins bonne performance, onglet **Transactions** avec le **gain réalisé** de chaque vente (méthode du prix moyen).
+- **Export CSV** des positions et des transactions (séparateur « ; », prêt pour Excel).
+- Les taux de change utilisés sont rappelés en bas du tableau.
 
 <p align="center">
   <picture>
@@ -65,9 +132,9 @@ Un **graphique de l'évolution de la valeur** (24 h à tout l'historique, recons
   </picture>
 </p>
 
-### Vue d'ensemble du marché
+## Marché
 
-Une carte thermique de votre watchlist par catégorie, les plus fortes hausses et baisses du moment, et l'indice crypto *Fear & Greed*. Sous les cartes, la **capitalisation du marché crypto** : dominance du Bitcoin, capitalisation totale, total sans Bitcoin (TOTAL2) et sans Bitcoin ni Ethereum (TOTAL3), avec variation sur 24 h (les valeurs diffèrent de quelques pour cent de celles de TradingView, qui s'arrête aux 125 premiers jetons).
+Une **carte thermique** de votre watchlist par catégorie (cryptos, forex, actions, ETF, indices), les plus fortes hausses et baisses, l'indice crypto *Fear & Greed*, et la **capitalisation du marché crypto** (dominance du Bitcoin, total, TOTAL2, TOTAL3, variation sur 24 h). Un badge sur une tuile signale des actualités récentes. Le bouton **Analyser le marché** demande à l'IA (facultative) un résumé de l'ambiance du moment.
 
 <p align="center">
   <picture>
@@ -76,9 +143,68 @@ Une carte thermique de votre watchlist par catégorie, les plus fortes hausses e
   </picture>
 </p>
 
+## Notifications à distance et récap quotidien
+
+Dans **Réglages › Alertes et notifications**, vous **ajoutez les canaux voulus** : chacun a sa carte, se met en pause sans perdre sa configuration, se teste séparément, et choisit ce qu'il reçoit (alertes de prix et d'indicateurs, objectifs et stops, récap).
+
+| Canal | Ce qu'il faut |
+|---|---|
+| **ntfy** | Un sujet (topic). Serveur ouvert, **jeton d'accès** ou **identifiant et mot de passe** : gratuit, sans compte sur ntfy.sh ou sur votre propre serveur. |
+| **E-mail** | Un serveur SMTP (Gmail, OVH, Brevo, Synology MailPlus…), STARTTLS, SSL/TLS ou réseau local. |
+| **SMS** | Au choix **Brevo** (clé d'API) ou **OVHcloud** (clés d'application, Europe ou Canada). Messages de 160 caractères sans accents ; les SMS ne reçoivent pas le récap par défaut. |
+| **Telegram** | Un bot (jeton) et un identifiant de conversation. |
+| **Discord** | Une adresse de webhook de salon. |
+| **Webhook** | Slack, Mattermost, Rocket.Chat, n8n… : format `{"text": …}` ou JSON `{evenement, titre, message}`. |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/captures/notifications-sombre.png">
+    <img alt="Réglages : alertes sur l'ordinateur et canaux de notification à distance" src="docs/captures/notifications-clair.png" width="900">
+  </picture>
+</p>
+
+**Récap quotidien** : au choix le matin (7 h par défaut) et/ou le soir (20 h), avec la valeur du portefeuille, les gains, les plus fortes hausses et baisses de votre liste, les alertes déclenchées depuis le dernier récap, les objectifs et stops proches, et en option un court commentaire de l'IA. Si l'ordinateur était éteint à l'heure prévue, il part au réveil (dans les 3 heures). Un bouton permet d'en envoyer un tout de suite.
+
+> Hune doit rester lancé et l'ordinateur allumé. La configuration des notifications **reste sur le PC** : elle n'est ni exportée ni synchronisée (deux ordinateurs ne vous enverraient pas chacun la même notification).
+
+## Intelligence artificielle (facultative)
+
+Avec une clé [OpenRouter](https://openrouter.ai) (un seul compte, des centaines de modèles dont des gratuits, paiement à l'usage), Hune peut :
+
+- **analyser le marché** (onglet Marché) ;
+- **interpréter l'analyse technique** d'un actif, lecture calculée et comparaison des intervalles à l'appui ;
+- **commenter le récap quotidien**.
+
+Le bouton **Parcourir…** de Réglages liste tout le catalogue OpenRouter (modèles de texte, taille de contexte, prix par million de jetons) avec recherche et filtre « gratuits seulement » ; « Tester la clé et le modèle » vérifie que l'identifiant existe et propose les plus proches sinon. Les erreurs réseau affichent leur vraie cause.
+
+Ce qui est envoyé : les cours de votre liste de suivi, ou la lecture technique de l'actif ; **votre portefeuille seulement si vous cochez l'option, et uniquement en pourcentages** (jamais montants ni quantités). Les consignes interdisent tout ordre ou conseil d'achat ou de vente, et chaque résultat rappelle qu'il est indicatif.
+
+## Réglages
+
+L'onglet est organisé en cinq groupes, avec des raccourcis en haut de page.
+
+| Groupe | Contenu |
+|---|---|
+| **Général** | Thème (clair, sombre, auto), logos des actions et ETF (désactivables), définition de la variation des cryptos (24 h glissantes ou depuis 00:00 UTC, comme TradingView), **sources d'information**, démarrage avec Windows/macOS. |
+| **Alertes et notifications** | Fréquence de vérification des alertes (30, 45 ou 60 s), canaux de notification à distance, récap quotidien. |
+| **Intelligence artificielle** | Clé OpenRouter, modèle (avec catalogue), inclusion du portefeuille, test. |
+| **Données** | Synchronisation entre appareils, sauvegarde et copies automatiques. |
+| **Mises à jour et aide** | Version, recherche de mise à jour, raccourcis clavier. |
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/captures/reglages-sombre.png">
+    <img alt="Réglages : apparence, variation des cryptos, sources d'information" src="docs/captures/reglages-clair.png" width="900">
+  </picture>
+</p>
+
+**Sources d'information** : les boutons « Actualités » et « Fiche » ouvrent par défaut **Yahoo Finance en français** (actions) et **CoinMarketCap en français** (cryptos). On peut choisir, séparément pour les actions/ETF et pour les cryptos, parmi Boursorama, Google Actualités (français), Cryptoast, Journal du Coin, TradingView, Binance, CoinGecko ou Yahoo Finance en anglais.
+
+**Raccourcis clavier** : `Ctrl+K` recherche · `↑`/`↓` actif précédent/suivant · `1` à `6` intervalle · `L` liste · `R` recentrer · `G` `F` `M` `A` `P` onglets Graphique, Portefeuille, Marché, Alertes, Réglages · clic droit sur le graphique : créer une alerte.
+
 ### Un affichage qui s'adapte
 
-Barre de titre intégrée, navigation latérale que l'on peut **réduire aux seules icônes**, liste d'actifs que l'on **classe à la main par glisser-déposer** (« Mon ordre », y compris d'une catégorie à l'autre ; les catégories se déplacent aussi, et un nouveau symbole arrive dans « Non classé »), avec le **logo** des actions et ETF, masquable (`L`) affichable **sur une ligne par actif** pour en voir davantage, avec des **mini-courbes de 7 jours**, **mode compact** (une petite fenêtre qui ne montre que la liste et les prix, idéale à côté d'un autre travail) et option **garder au premier plan**. Trois thèmes : clair, sombre ou automatique.
+Barre de titre intégrée, navigation latérale réductible aux seules icônes, **mode compact** (une petite fenêtre qui ne montre que la liste et les prix, idéale à côté d'un autre travail), option **garder au premier plan**, trois thèmes.
 
 <table>
   <tr>
@@ -92,55 +218,43 @@ Barre de titre intégrée, navigation latérale que l'on peut **réduire aux seu
   </tr>
 </table>
 
-### Synchronisation entre appareils
+## Données, synchronisation et sauvegardes
 
-Vous avez plusieurs ordinateurs ? Dans **Réglages › Synchronisation**, choisissez un dossier que vous synchronisez déjà (OneDrive, iCloud Drive, Google Drive, Synology Drive, Syncthing…) : Hune y garde un seul fichier, `hune-sync.json`, et le fusionne avec ses données au démarrage, après chaque modification et chaque minute. **Aucun serveur, aucun compte** : c'est votre Drive qui transporte le fichier. La liste, le portefeuille, les alertes et les tracés sont synchronisés ; thème, fenêtre et indicateurs restent propres à chaque appareil. Chaque côté est comparé au dernier état synchronisé : une modification d'un appareil n'écrase jamais celle d'un autre (en cas de désaccord sur un même élément, la plus récente gagne, et une modification l'emporte sur une suppression). Un mot de passe facultatif **chiffre** le fichier (AES-256), et la version précédente est gardée à côté.
-
-### Et aussi
-
-Recherche par **symbole, nom ou ISIN** · **noms lisibles** (« OVHcloud » et non « OVH.PA », avec la place de cotation) et **ISIN** en tête du graphique · **catégories** personnalisables · raccourcis clavier (`Ctrl+K`, `↑`/`↓`, `1`-`6`, `R`, `L`…) · démarrage avec Windows ou macOS · **sauvegarde** par export/import JSON, **copie automatique quotidienne**, **copie juste avant chaque mise à jour** et restauration en un clic (proposée d'elle-même si la liste est vide) · **mises à jour automatiques** signées.
-
-> Les captures ci-dessus utilisent un portefeuille **fictif**.
-
-## Installer
-
-1. Téléchargez `Hune_X.Y.Z_x64-setup.exe` depuis la [dernière release](https://github.com/nestyxx/hune/releases/latest).
-2. Lancez-le : l'installation se fait pour votre utilisateur, sans droits administrateur.
-3. L'installeur n'est pas signé par un certificat de signature de code : **Windows SmartScreen** peut afficher « Windows a protégé votre ordinateur ». Cliquez sur *Informations complémentaires* puis *Exécuter quand même*. Le code source est ici, vous pouvez le relire ou compiler vous-même (voir [CONTRIBUTING.md](CONTRIBUTING.md)).
-
-Prérequis : Windows 10 ou 11 (WebView2, déjà présent sur Windows 11). Hune se met ensuite à jour toute seule : une bannière vous propose l'installation, rien n'est installé sans votre clic.
-
-### Sur Mac
-
-Téléchargez `Hune_X.Y.Z_macOS_universel.dmg` depuis la [dernière release](https://github.com/nestyxx/hune/releases/latest) (un seul fichier pour les Mac Apple Silicon et Intel, macOS 11 ou plus récent), ouvrez-le et glissez Hune dans *Applications*. L'application n'est **pas signée par Apple** (pas de compte développeur) : au premier lancement, faites un clic droit sur Hune › *Ouvrir* › *Ouvrir*, ou, si macOS la déclare « endommagée », `xattr -dr com.apple.quarantine /Applications/Hune.app` dans le Terminal. Sur Mac, fermer la fenêtre garde Hune dans la barre de menus (icône en haut) pour surveiller les alertes ; Cmd+Q quitte. Les mises à jour automatiques ne sont pas encore proposées sur Mac : téléchargez la nouvelle version à chaque release. Cette version est récente et peu testée : les retours sont les bienvenus.
-
-## Premiers pas
-
-1. Tapez un symbole, un nom ou un ISIN dans la recherche (`Ctrl+K`) : `BTC`, `AAPL`, `LVMH`, `FR0000121014`… puis `Entrée`.
-2. Ouvrez l'onglet **Alertes** ou faites un clic droit sur le graphique pour être prévenu à un niveau de prix.
-3. Dans **Portefeuille**, ajoutez vos positions pour suivre votre valeur en euros.
-4. Dans **Réglages › Sauvegarde**, exportez de temps en temps un fichier JSON : c'est aussi le moyen de changer de poste.
-
-Vous avez déjà vos positions dans un tableur ? Voir [`scripts/importer-excel.py`](scripts/importer-excel.py).
+- **Synchronisation entre appareils** : choisissez un dossier que vous synchronisez déjà (OneDrive, iCloud Drive, Google Drive, Synology Drive, Syncthing…). Hune y garde un seul fichier, `hune-sync.json`, et le fusionne avec ses données au démarrage, après chaque modification et chaque minute. **Aucun serveur, aucun compte.** Liste, portefeuille, alertes et tracés sont synchronisés ; thème, fenêtre, indicateurs et notifications restent propres à chaque appareil. Une modification d'un appareil n'écrase jamais celle d'un autre (en cas de désaccord, la plus récente gagne ; une modification l'emporte sur une suppression). Un mot de passe facultatif **chiffre** le fichier (AES-256) et la version précédente est gardée.
+- **Sauvegarde** : export/import JSON (sans aucun secret), **copie automatique quotidienne** (14 jours), **copie juste avant chaque mise à jour**, restauration en un clic (proposée d'elle-même si la liste est vide).
+- **Recherche** par symbole, nom ou ISIN · catégories personnalisables.
 
 ## Confidentialité et réseau
 
-Hune ne contacte que des services publics de données, **sans jamais leur envoyer d'information vous concernant** : Binance (prix crypto), Yahoo Finance (actions et devises), alternative.me (indice Fear & Greed), Financial Modeling Prep (logos des actions et ETF suivis, désactivable dans Réglages), CoinGecko (capitalisation du marché crypto, noms de jetons), Wikidata (ISIN des titres suivis, mis en mémoire) et GitHub (recherche de mises à jour). Les boutons **Actualités** et **Fiche** (sources au choix dans Réglages : Yahoo Finance en français par défaut, CoinMarketCap, Boursorama, Cryptoast…) au-dessus du graphique n'envoient rien d'eux-mêmes : ils ouvrent la page de l'actif (Yahoo Finance, CoinMarketCap, CoinGecko) dans votre navigateur, seulement quand vous cliquez, avec le symbole pour seule information. Un bouton « Actualités » rouge, avec le nombre d'articles, signale ceux de moins de 24 h que vous n'avez pas ouverts : Hune lit pour cela les titres via la recherche Yahoo Finance (actif affiché seulement). Les vrais noms des cryptos (Bitcoin, Ethereum…) sont lus une fois par jeton via la même recherche. Si vous activez la synchronisation, le fichier `hune-sync.json` est écrit dans le dossier que vous avez choisi et transporté par votre propre Drive ; Hune ne l'envoie nulle part. Vos données sont dans `%APPDATA%\io.github.nestyxx.hune\hune.json`. Détails dans [SECURITY.md](SECURITY.md).
+Hune ne contacte que des services publics de données, **sans leur envoyer d'information vous concernant**.
+
+| Service | Pour quoi |
+|---|---|
+| Binance | Prix crypto (temps réel) |
+| Yahoo Finance | Actions, ETF, indices, devises, titres des actualités (actif affiché seulement) |
+| alternative.me | Indice Fear & Greed |
+| CoinGecko | Capitalisation du marché crypto, noms de jetons |
+| Financial Modeling Prep | Logos des actions et ETF suivis (désactivable) |
+| Wikidata | ISIN des titres suivis (mis en mémoire) |
+| GitHub | Recherche de mises à jour |
+
+Les boutons Actualités et Fiche n'envoient rien d'eux-mêmes : ils ouvrent une page dans votre navigateur, au clic, avec le symbole ou le nom de l'actif pour seule information. Les canaux de notification et l'IA n'écrivent qu'à l'adresse que **vous** configurez ; leurs requêtes passent par la coque Rust, sans redirection automatique, et les secrets n'apparaissent dans aucun fichier ni message d'erreur. Vos données sont dans `%APPDATA%\io.github.nestyxx.hune\hune.json`. Détails dans [SECURITY.md](SECURITY.md).
 
 ## Limites à connaître
 
-- **Variation des cryptos** : par défaut sur 24 h glissantes (valeur de Binance) ; Réglages permet de choisir « depuis 00:00 UTC », la définition de TradingView. Les deux ne coïncident pas (la seconde repart de zéro chaque nuit).
-- **Actions : données différées** (souvent ~15 min). La source est un **endpoint Yahoo Finance non officiel** : il peut changer, être limité ou bloqué sans préavis. L'interface indique « Données différées » ; les cryptos Binance sont en temps réel. Côté Yahoo, la recherche trouve aussi les **indices** (« CAC 40 » → `^FCHI`, « S&P 500 » → `^GSPC`), les **matières premières** (or `GC=F`, argent, pétrole : contrats à terme « continus » dont le prix peut sauter au changement de contrat) et les **devises** (`EURUSD=X`) ; un indice n'a ni ISIN ni volume.
-- Les **alertes ne tournent que si Hune est lancée** (fenêtre fermée dans la zone de notification, oui ; application quittée ou Windows en veille, non). Seul l'état courant est évalué.
+- **Actions : données différées** (souvent ~15 min), via un **endpoint Yahoo Finance non officiel** qui peut changer, être limité ou bloqué sans préavis. L'interface indique « Données différées » ; les cryptos Binance sont en temps réel. La recherche trouve aussi les **indices** (« CAC 40 » → `^FCHI`), les **matières premières** (contrats à terme « continus » dont le prix peut sauter au changement de contrat) et les **devises** (`EURUSD=X`).
+- **Variation des cryptos** : 24 h glissantes par défaut ; « depuis 00:00 UTC » repart de zéro chaque nuit.
+- Les **alertes, notifications et récaps ne tournent que si Hune est lancée** (fenêtre fermée dans la zone de notification, oui ; application quittée ou ordinateur en veille, non). Seul l'état courant est évalué.
+- L'**analyse technique** est un calcul mécanique sur des bougies : elle peut se tromper et ne tient compte ni des actualités ni des fondamentaux. Une réponse d'IA peut être inexacte.
 - Le **4 h** des actions est reconstruit à partir du 1 h, par paquets UTC qui ne suivent pas les horaires de séance.
-- **Profondeur d'historique** : *5 ans* et *Max* ne s'appliquent qu'aux intervalles journalier, hebdomadaire et mensuel. En intraday : environ 500 bougies pour les cryptos (≈ 5 jours en 15 min), 1 mois en 15 min et 6 mois en 1 h pour les actions. Une paire récente (ex. un token coté depuis peu) n'a évidemment pas d'historique plus ancien.
-- **Portefeuille** : PAMP et objectifs sont dans la devise de cotation de l'actif. Une quantité déduite d'un simple montant en euros est **estimée** (marquée « ≈ ») et n'a pas de P&L.
+- **Profondeur d'historique** : *5 ans* et *Max* ne s'appliquent qu'aux intervalles journalier, hebdomadaire et mensuel. En intraday : environ 500 bougies pour les cryptos, 1 mois en 15 min et 6 mois en 1 h pour les actions.
+- **Portefeuille** : PAMP et objectifs sont dans la devise de cotation de l'actif (la devise de saisie est mémorisée par lot). Une quantité déduite d'un simple montant est **estimée** (« ≈ ») et n'a pas de P&L.
 - L'API publique de Binance est inaccessible depuis certains pays (par exemple les États-Unis).
-- Seul Windows est pris en charge pour l'instant.
+- Mac : récent, peu testé, sans mise à jour automatique.
 
 ## Avertissement
 
-Hune est un outil d'information et ne fournit **aucun conseil en investissement**. Les cours peuvent être différés, incomplets ou erronés ; le logiciel est fourni « tel quel », sans garantie (voir la [licence](LICENSE)). Vérifiez toujours vos décisions auprès de votre courtier. Hune n'est affilié ni à Binance, ni à Yahoo, ni à TradingView ; ces noms appartiennent à leurs propriétaires.
+Hune est un outil d'information et ne fournit **aucun conseil en investissement**. Les cours peuvent être différés, incomplets ou erronés ; l'analyse technique et les réponses de l'IA sont indicatives ; le logiciel est fourni « tel quel », sans garantie (voir la [licence](LICENSE)). Vérifiez toujours vos décisions auprès de votre courtier. Hune n'est affilié ni à Binance, ni à Yahoo, ni à TradingView, ni à OpenRouter ; ces noms appartiennent à leurs propriétaires. Les captures utilisent un portefeuille **fictif**.
 
 ## Contribuer
 

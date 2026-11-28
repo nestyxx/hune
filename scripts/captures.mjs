@@ -145,6 +145,18 @@ async function main() {
 
       await page(`touche('a'); await sleep(1500);`);
       await capturer(`alertes-${theme}`);
+
+      // Analyse technique : panneau ouvert sur le graphique (niveaux tracés, signaux, scénarios).
+      await page(`touche('g'); await sleep(500); const b=boutons().find(x=>x.textContent.includes('Analyse technique')); b.click(); await sleep(3000);`);
+      await capturer(`analyse-${theme}`);
+      await page(`boutons().find(x=>x.textContent.includes('Analyse technique'))?.click(); await sleep(500);`);
+
+      // Réglages : le haut de la page, puis les notifications avec un canal ntfy ajouté (données de démonstration seulement).
+      await page(`touche('p'); await sleep(800);`);
+      await capturer(`reglages-${theme}`);
+      await page(`boutons().find(x=>x.textContent.trim()==='+ ntfy')?.click(); await sleep(600); document.getElementById('reglages-alertes').scrollIntoView(); await sleep(800);`);
+      await capturer(`notifications-${theme}`);
+      await page(`document.getElementById('reglages-general').scrollIntoView(); await sleep(300);`);
     }
 
     // --- Mode compact (vraie petite fenêtre : on retire l'émulation de taille pour capturer la fenêtre telle quelle) ---

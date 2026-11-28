@@ -520,7 +520,7 @@ export function SectionIA({ config, surChangement }: PropsNotifications) {
 
   return (
     <section className="rounded-2xl border border-ligne bg-carte p-5">
-      <h3 className="m-0 mb-1 text-base font-semibold">Intelligence artificielle (OpenRouter)</h3>
+      <h3 className="m-0 mb-1 text-base font-semibold">OpenRouter : clé et modèle</h3>
       <p className="m-0 mb-3 text-xs text-doux">
         Active le bouton « Analyser le marché » de l'onglet Marché, l'interprétation de l'analyse technique et le commentaire du récap. Une seule clé OpenRouter (openrouter.ai) donne accès à des centaines de modèles, dont des modèles gratuits ; vous payez à l'usage. Les cours de votre liste de suivi sont envoyés au modèle choisi. Analyse indicative : ce n'est pas un conseil financier.
       </p>

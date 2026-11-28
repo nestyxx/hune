@@ -46,7 +46,7 @@ export function construireInvite(type: TypeAnalyse, d: DonneesRecap, inclurePort
 
 /** Texte de la réponse d'OpenRouter, ou l'erreur qu'elle contient. */
 export function extraireReponseIA(corps: string): string {
-  let j: { choices?: { message?: { content?: unknown } }[]; error?: { message?: string } };
+  let j: { choices?: { message?: { content?: unknown }; finish_reason?: string }[]; error?: { message?: string } };
   try {
     j = JSON.parse(corps);
   } catch {
@@ -54,9 +54,16 @@ export function extraireReponseIA(corps: string): string {
   }
   if (j.error?.message) throw new Error(j.error.message);
   const texte = j.choices?.[0]?.message?.content;
-  if (typeof texte !== "string" || !texte.trim()) throw new Error("L'IA n'a rien répondu (essayez un autre modèle).");
+  if (typeof texte !== "string" || !texte.trim()) {
+    // Un modèle « à réflexion » peut dépenser toute sa limite à réfléchir et ne rien écrire.
+    if (j.choices?.[0]?.finish_reason === "length") throw new Error("Le modèle a épuisé sa limite de réponse en réfléchissant avant d'écrire. Réessayez ou choisissez un modèle sans réflexion (Réglages › Intelligence artificielle › Parcourir).");
+    throw new Error("L'IA n'a rien répondu (essayez un autre modèle).");
+  }
   return texte.trim();
 }
+
+/** Jetons en plus de la réponse attendue : les modèles à réflexion (GLM, DeepSeek R1, o-series…) y consomment leur raisonnement. Seuls les jetons réellement produits sont facturés. */
+const MARGE_REFLEXION = 3000;
 
 /** Interroge le modèle choisi. L'URL et la clé restent côté Rust. */
 export async function interroger(modele: string, systeme: string, utilisateur: string, maxTokens = 900): Promise<string> {
@@ -69,7 +76,7 @@ export async function interroger(modele: string, systeme: string, utilisateur: s
       ["HTTP-Referer", "https://github.com/nestyxx/hune"],
       ["X-Title", "Hune"],
     ],
-    corps: JSON.stringify({ model: modele.trim() || "openrouter/auto", max_tokens: maxTokens, temperature: 0.4, messages: [{ role: "system", content: systeme }, { role: "user", content: utilisateur }] }),
+    corps: JSON.stringify({ model: modele.trim() || "openrouter/auto", max_tokens: maxTokens + MARGE_REFLEXION, reasoning: { effort: "low" }, temperature: 0.4, messages: [{ role: "system", content: systeme }, { role: "user", content: utilisateur }] }),
     delai_s: 120,
   });
   return couper(extraireReponseIA(corps), 6000);

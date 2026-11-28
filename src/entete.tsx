@@ -115,7 +115,7 @@ export function EnteteActif({ actif, cotation, prixLive, intervalle, config, sur
   const prefsLiens = usePreferencesLiens();
   return (
     <header className="flex items-end justify-between gap-4 px-6 pb-3 pt-5">
-      <div className="min-w-0">
+      <div className="min-w-0 shrink-0 max-w-[60%]">
         <h1 className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-medium text-doux">
           <IconeActif actif={actif} taille={22} />
           <span className="truncate">
@@ -131,11 +131,11 @@ export function EnteteActif({ actif, cotation, prixLive, intervalle, config, sur
           <PastilleIsin actif={actif} />
         </h1>
         <div className="mt-0.5 flex items-baseline gap-3">
-          <span className="titre-serif text-[44px] leading-none">{formaterPrix(prix)}</span>
-          <span className={`text-lg font-medium ${classePct(cotation?.variationPct)}`}>{formaterPct(cotation?.variationPct)}</span>
+          <span className="titre-serif whitespace-nowrap text-[44px] leading-none">{formaterPrix(prix)}</span>
+          <span className={`whitespace-nowrap text-lg font-medium ${classePct(cotation?.variationPct)}`}>{formaterPct(cotation?.variationPct)}</span>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-2">
+      <div className="flex min-w-0 shrink flex-col items-end gap-2">
         <span
           title={f.noteDonnees}
           className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${f.differe ? "border-alerte/50 bg-alerte/10 text-alerte" : "border-hausse/50 bg-hausse/10 text-hausse"}`}

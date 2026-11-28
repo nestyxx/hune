@@ -3,6 +3,16 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.25.1] - 2026-11-28
+
+### Corrigé
+- **IA : « L'IA n'a rien répondu »** avec un modèle à réflexion (GLM, DeepSeek R1…) : le raisonnement épuisait la limite de réponse avant que le modèle écrive. Hune laisse maintenant de la marge (seuls les jetons réellement produits sont facturés), demande une réflexion courte, et dit clairement quand la limite a été atteinte. Cela corrige aussi les analyses de marché coupées en plein milieu d'une phrase.
+- **En-tête du graphique** : le prix ne passe plus sur deux lignes quand la fenêtre est étroite ; ce sont les boutons qui se replient.
+- Réglages : titre de section « OpenRouter : clé et modèle » (il doublait celui du groupe).
+
+### Documentation
+- **README entièrement refait** : une partie par fonction (graphique, analyse technique, alertes, portefeuille, marché, notifications, IA, réglages, données), tableau des canaux, tableau du réseau, nouvelles captures (analyse technique, réglages, notifications).
+
 ## [0.25.0] - 2026-11-28
 
 ### Ajouté

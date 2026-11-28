@@ -320,5 +320,7 @@ describe("IA", () => {
     expect(() => extraireReponseIA('{"error":{"message":"Insufficient credits"}}')).toThrow("Insufficient credits");
     expect(() => extraireReponseIA('{"choices":[]}')).toThrow(/rien répondu/);
     expect(() => extraireReponseIA("<html>")).toThrow(/illisible/);
+    // modèle « à réflexion » dont toute la limite a servi à réfléchir : message explicite
+    expect(() => extraireReponseIA('{"choices":[{"message":{"content":""},"finish_reason":"length"}]}')).toThrow(/réfléchissant/);
   });
 });
