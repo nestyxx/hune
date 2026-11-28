@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.7] - 2026-11-28
+
+### Corrigé
+- **Portefeuille en fenêtre étroite** : le tableau des positions débordait de sa carte (trait vertical qui traversait les valeurs, en-tête aux coins carrés dépassant à droite). Les colonnes secondaires se masquent maintenant selon la largeur de la fenêtre : Poids et P&L en devise sous 1200 px, PAMP sous 1000 px, Objectif/Stop sous 800 px, Quantité et Prix sous 700 px (la valeur, le P&L en % et l'actif restent toujours visibles), avec des marges resserrées. Le détail des lots reste accessible en dépliant la ligne.
+
 ## [0.26.6] - 2026-11-28
 
 ### Modifié

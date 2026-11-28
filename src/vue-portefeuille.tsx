@@ -333,8 +333,8 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
   /** Aucun prix ou taux de change reçu pour l'instant (démarrage) : on montre « … » plutôt qu'un faux « 0 € ». */
   const enChargement = lignes.length > 0 && tot.nonValorisees === lignes.length;
 
-  const entete = (col: Colonne, libelle: string, droite = true) => (
-    <th className={`${ENTETE_COLLANT} cursor-pointer select-none whitespace-nowrap px-2 py-2 font-normal text-doux hover:text-texte ${droite ? "text-right" : "text-left"}`} onClick={() => surTri({ col, sens: tri.col === col ? (-tri.sens as 1 | -1) : -1 })}>
+  const entete = (col: Colonne, libelle: string, droite = true, masque = "") => (
+    <th className={`${ENTETE_COLLANT} cursor-pointer select-none whitespace-nowrap px-2 py-2 font-normal text-doux hover:text-texte ${droite ? "text-right" : "text-left"} ${masque}`} onClick={() => surTri({ col, sens: tri.col === col ? (-tri.sens as 1 | -1) : -1 })}>
       {libelle} {tri.col === col ? (tri.sens === -1 ? <ChevronDown size={12} className="inline" /> : <ChevronUp size={12} className="inline" />) : ""}
     </th>
   );
@@ -701,19 +701,19 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
         )
       ) : (
         // Pas de conteneur à défilement horizontal ici : il retiendrait les en-têtes collants (ils se calent sur la page, sous la barre de filtres).
-        <div className="rounded-2xl border border-ligne">
+        <div className="rounded-2xl border border-ligne max-[699px]:[&_td]:px-1 max-[699px]:[&_th]:px-1">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="[&>th:first-child]:rounded-tl-[15px] [&>th:last-child]:rounded-tr-[15px]">
                 {entete("symbole", "Actif", false)}
-                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>Quantité</th>
-                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>PAMP</th>
-                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux`}>Prix</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[699px]:hidden`}>Quantité</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[999px]:hidden`}>PAMP</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[699px]:hidden`}>Prix</th>
                 {entete("valeurEur", "Valeur")}
                 {entete("pnlPct", "P&L %")}
-                {entete("pnlEur", `P&L ${symbole}`)}
-                {entete("poids", "Poids")}
-                {entete("versObjectifPct", "Objectif (TP) · Stop")}
+                {entete("pnlEur", `P&L ${symbole}`, true, "max-[1199px]:hidden")}
+                {entete("poids", "Poids", true, "max-[1199px]:hidden")}
+                {entete("versObjectifPct", "Objectif (TP) · Stop", true, "max-[799px]:hidden")}
               </tr>
             </thead>
             <tbody className="[&>tr:last-child>td]:border-b-0 [&>tr>td]:border-b [&>tr>td]:border-ligne">
@@ -767,22 +767,22 @@ function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, supp
           {l.lots.length > 1 && <span className="shrink-0 text-xs text-doux">({l.lots.length} lots)</span>}
           </div>
         </td>
-        <td className="whitespace-nowrap px-2 text-right font-mono">
+        <td className="whitespace-nowrap px-2 text-right font-mono max-[699px]:hidden">
           {quantite(l.quantite)}
           {l.estimee && <span title="Quantité estimée à partir du montant importé" className="text-alerte"> ≈</span>}
         </td>
-        <td className="whitespace-nowrap px-2 text-right font-mono text-doux">
+        <td className="whitespace-nowrap px-2 text-right font-mono text-doux max-[999px]:hidden">
           {l.pamp != null ? formaterPrix(l.pamp) : <span className="rounded-full border border-alerte/50 px-1.5 text-[11px] text-alerte" title="PAMP non renseigné : P&L inconnu pour cette ligne">PAMP ?</span>}
           {l.pampPartiel && <span title="Certains lots n'ont pas de PAMP : le P&L les ignore" className="text-alerte"> *</span>}
         </td>
-        <td className="whitespace-nowrap px-2 text-right font-mono">
+        <td className="whitespace-nowrap px-2 text-right font-mono max-[699px]:hidden">
           {formaterPrix(l.prix)} <span className="text-xs text-doux">{l.devise ?? ""}</span>
         </td>
         <td className="whitespace-nowrap px-2 text-right font-mono">{m(l.valeurEur)}</td>
         <td className={`whitespace-nowrap px-2 text-right font-mono ${classePct(l.pnlPct)}`}>{formaterPct(l.pnlPct)}</td>
-        <td className={`whitespace-nowrap px-2 text-right font-mono ${classePct(l.pnlEur)}`}>{m(l.pnlEur)}</td>
-        <td className="whitespace-nowrap px-2 text-right font-mono">{pourcent(l.poids)}</td>
-        <td className="px-2 py-1 text-right font-mono">
+        <td className={`whitespace-nowrap px-2 text-right font-mono ${classePct(l.pnlEur)} max-[1199px]:hidden`}>{m(l.pnlEur)}</td>
+        <td className="whitespace-nowrap px-2 text-right font-mono max-[1199px]:hidden">{pourcent(l.poids)}</td>
+        <td className="px-2 py-1 text-right font-mono max-[799px]:hidden">
           {l.objectif == null && l.stop == null ? (
             "—"
           ) : (
