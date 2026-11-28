@@ -159,7 +159,7 @@ function PrixLot({ lot, devise, taux, majLot }: { lot: Position; devise: string 
 const SANS_PLATEFORME = "Non précisée";
 
 /** En-tête de colonne qui reste visible sous la barre de filtres (voir `--haut-barre`). */
-const ENTETE_COLLANT = "sticky top-[var(--haut-barre,0px)] z-10 bg-carte shadow-[inset_0_-1px_0_var(--color-ligne),inset_0_1px_0_var(--color-ligne)]";
+const ENTETE_COLLANT = "sticky top-[var(--haut-barre,0px)] z-10 bg-accent-doux shadow-[inset_0_-1px_0_var(--color-ligne),inset_0_1px_0_var(--color-ligne)]";
 
 export function VuePortefeuille({ actifs, categories, cotations, devise, surDevise, tri, surTri, periode, surPeriode, theme, positions: toutesPositions, surPositions, surAjouterActifs, surOuvrir, surAlertesObjectifs, alertesExistantes }: Props) {
   const choixCsv = useRef<HTMLInputElement>(null);
@@ -658,7 +658,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
         ) : (
           <div className="max-h-[480px] overflow-auto rounded-2xl border border-ligne">
             <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 bg-carte">
+              <thead className="sticky top-0 bg-accent-doux">
                 <tr className="border-b border-ligne text-xs text-doux">
                   <th className="px-2 py-2 text-left font-normal">Date</th>
                   <th className="px-2 py-2 text-left font-normal">Actif</th>

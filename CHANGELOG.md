@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.3] - 2026-11-28
+
+### Modifié
+- **Portefeuille** : la ligne d'en-tête des tableaux (positions, transactions) est teintée en bleu clair (couleur d'accent douce), au lieu d'être blanche comme les lignes : on distingue mieux les titres de colonnes.
+
 ## [0.26.2] - 2026-11-28
 
 ### Corrigé
