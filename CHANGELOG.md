@@ -3,6 +3,12 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.22.1] - 2026-11-28
+
+### Corrigé
+- **Loupe du champ de recherche** : elle est maintenant centrée verticalement sur le texte, quelle que soit la hauteur du champ.
+- **Pastille ISIN de l'en-tête** : sa taille de police (11 px) n'était pas appliquée, le texte et le « ? » apparaissaient plus gros que le symbole voisin, comme en exposant. Ils sont maintenant à la bonne taille et alignés.
+
 ## [0.22.0] - 2026-11-28
 
 ### Ajouté

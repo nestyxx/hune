@@ -83,7 +83,7 @@ function PastilleIsin({ actif }: { actif: Actif }) {
     <span className="inline-flex items-center gap-1">
       {isin ? (
         <button
-          className="puce !py-0 font-mono text-[11px]"
+          className="puce !py-0 font-mono" style={{ fontSize: 11, lineHeight: "18px" }}
           title={`${isin.source === "wikidata" ? "ISIN déduit de Wikidata : à vérifier. " : isin.source === "manuel" ? "ISIN saisi par vous. " : ""}Cliquer pour copier.`}
           onClick={() => {
             void navigator.clipboard?.writeText(isin.isin);
@@ -92,7 +92,7 @@ function PastilleIsin({ actif }: { actif: Actif }) {
           }}
         >
           {copie ? <Check size={11} /> : null} {copie ? "copié" : isin.isin}
-          {isin.source === "wikidata" && !copie && <span className="text-alerte">?</span>}
+          {isin.source === "wikidata" && !copie && <span className="leading-none text-alerte">?</span>}
         </button>
       ) : (
         <span className="text-[11px] text-doux">ISIN inconnu</span>

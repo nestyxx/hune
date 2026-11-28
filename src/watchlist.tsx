@@ -217,7 +217,8 @@ export function Watchlist(p: Props) {
   return (
     <aside className={`flex shrink-0 flex-col bg-carte ${p.pleineLargeur ? "min-h-0 flex-1" : `${p.afficherCourbes ? "w-[22rem]" : "w-80"} border-r border-ligne`}`}>
       <div className="relative border-b border-ligne p-3">
-        <Search size={15} className="pointer-events-none absolute left-[25px] top-[25px] text-doux" aria-hidden />
+        <div className="relative">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-doux" aria-hidden />
         <input
           id="recherche"
           className="champ w-full !pl-9"
@@ -250,6 +251,7 @@ export function Watchlist(p: Props) {
             }
           }}
         />
+        </div>
         {ouvert && saisie.trim() && (
           <div className="menu-contextuel absolute left-3 right-3 top-[52px] z-30 max-h-80 overflow-auto">
             {locaux.length > 0 && <div className="px-3 pt-2 text-xs uppercase tracking-wide text-doux">Dans ma liste</div>}
