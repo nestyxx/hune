@@ -22,7 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { PERIODES_VARIATION, type Alerte } from "./alertes/moteur";
 import { fournisseur } from "./donnees";
 import { LIBELLE_PROFONDEUR, PROFONDEUR_DISPONIBLE, PROFONDEURS, type Profondeur } from "./donnees/historique";
-import { INTERVALLES, LIBELLE_INTERVALLE, SECONDES_INTERVALLE, type Actif, type Bougie, type Intervalle } from "./donnees/types";
+import { INTERVALLES, LIBELLE_INTERVALLE, SECONDES_INTERVALLE, cleActif, type Actif, type Bougie, type Intervalle } from "./donnees/types";
 import { aimanter } from "./aimant";
 import { LIBELLE_DESSIN, POINTS_REQUIS, tempsDepuisIndice, type Dessin, type PointDessin, type TypeDessin } from "./dessins";
 import { CalqueDessins } from "./dessins-calque";
@@ -31,6 +31,7 @@ import { heikinAshi } from "./indicateurs/heikinashi";
 import { bollinger, ema, macd, rsi, sma, stochastique, type Serie } from "./indicateurs/indicateurs";
 import type { NiveauxPortefeuille } from "./portefeuille";
 import { paletteGraphique, type ThemeResolu } from "./theme";
+import type { ReperesAnalyse } from "./notifications/technique";
 
 /** Indicateurs activables. */
 export interface Indicateurs {
@@ -144,6 +145,8 @@ interface Props {
   surDessins: (d: Dessin[]) => void;
   /** Niveau du portefeuille (objectif ou stop) tiré à la souris : le lot qui le porte prend la nouvelle valeur. */
   surDeplacerNiveau: (champ: "objectif" | "stop", ancien: number, nouveau: number) => void;
+  /** Niveaux et scénario demandés par l'analyse technique (lignes de prix) ; null = rien à tracer. */
+  analyse: ReperesAnalyse | null;
   /** Valeurs écrites aux plus hauts et plus bas dominants (comme sur ProRealTime). */
   sommets: boolean;
   surSommets: (v: boolean) => void;
@@ -165,7 +168,7 @@ interface Legende {
   v: number;
 }
 
-export function Graphique({ actif, intervalle, surIntervalle, profondeur, surProfondeur, indicateurs, surIndicateurs, parametres, surParametres, typeGraphique, surTypeGraphique, surPrix, theme, alertes, echelleLog, surEchelleLog, signalRecentrer, surCreerAlerte, surDeplacerAlerte, surEditerAlerte, surSupprimerAlerte, niveaux, lignesPortefeuille, surLignesPortefeuille, dessins, surDessins, surDeplacerNiveau, sommets, surSommets }: Props) {
+export function Graphique({ actif, intervalle, surIntervalle, profondeur, surProfondeur, indicateurs, surIndicateurs, parametres, surParametres, typeGraphique, surTypeGraphique, surPrix, theme, alertes, echelleLog, surEchelleLog, signalRecentrer, surCreerAlerte, surDeplacerAlerte, surEditerAlerte, surSupprimerAlerte, niveaux, lignesPortefeuille, surLignesPortefeuille, dessins, surDessins, surDeplacerNiveau, analyse, sommets, surSommets }: Props) {
   const sommetsRef = useRef(sommets);
   sommetsRef.current = sommets;
   const enveloppe = useRef<HTMLDivElement>(null);
@@ -196,6 +199,11 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
   niveauxRef.current = niveaux;
   const lignesRef = useRef(lignesPortefeuille);
   lignesRef.current = lignesPortefeuille;
+  const analyseRef = useRef(analyse);
+  analyseRef.current = analyse;
+  const cleAnalyseRef = useRef(cleActif(actif));
+  cleAnalyseRef.current = cleActif(actif);
+  const lignesAnalyse = useRef<IPriceLine[]>([]);
   /** Rappels du parent, lisibles depuis les écouteurs natifs (créés une seule fois). */
   const rappels = useRef({ surDessins, surDeplacerAlerte, surEditerAlerte, surDeplacerNiveau });
   rappels.current = { surDessins, surDeplacerAlerte, surEditerAlerte, surDeplacerNiveau };
@@ -347,6 +355,12 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     };
   }, []);
 
+  // L'analyse technique demande ou retire des repères : on redessine les lignes.
+  useEffect(() => {
+    dessinerIndicateurs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analyse]);
+
   // Changement de type de graphique : nouvelle série principale, mêmes données.
   useEffect(() => {
     installerPrincipale();
@@ -400,6 +414,8 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     for (const l of lignesPortefeuilleRef.current) prin.removePriceLine(l);
     lignesPortefeuilleRef.current = [];
     lignesNiveaux.current = [];
+    for (const l of lignesAnalyse.current) prin.removePriceLine(l);
+    lignesAnalyse.current = [];
 
     const b = donnees.current;
     if (!b.length) return;
@@ -501,6 +517,23 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         }
         const achat = m.sens === "achat";
         reperes.push({ time: b[bas].temps as UTCTimestamp, position: achat ? "belowBar" : "aboveBar", shape: achat ? "arrowUp" : "arrowDown", color: achat ? p.hausse : p.baisse, text: `${achat ? "Achat" : "Vente"} ${formaterPrix(m.prix)}` });
+      }
+    }
+    // --- Analyse technique : supports, résistances et scénario choisi ---
+    const an = analyseRef.current;
+    if (an && an.cle === cleAnalyseRef.current) {
+      const traitL = (price: number, title: string, color: string, lineStyle: LineStyle) => lignesAnalyse.current.push(prin.createPriceLine({ price, title, color, lineWidth: 1, lineStyle, axisLabelVisible: true }));
+      an.supports.forEach((x) => traitL(x, "S", p.hausse, LineStyle.SparseDotted));
+      an.resistances.forEach((x) => traitL(x, "R", p.baisse, LineStyle.SparseDotted));
+      const sc = an.scenario;
+      if (sc) {
+        const couleur = sc.sens === "haussier" ? p.hausse : p.baisse;
+        if (sc.zone) {
+          traitL(sc.zone[0], "Zone", couleur, LineStyle.Dashed);
+          traitL(sc.zone[1], "Zone", couleur, LineStyle.Dashed);
+        }
+        traitL(sc.invalidation, "Invalidation", p.alerte, LineStyle.LargeDashed);
+        sc.objectifs.forEach((o, i) => traitL(o, `Obj. ${i + 1}`, couleur, LineStyle.LargeDashed));
       }
     }
     marqueurs.current?.setMarkers(reperes);

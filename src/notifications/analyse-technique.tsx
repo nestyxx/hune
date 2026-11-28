@@ -1,21 +1,23 @@
-import { ScanSearch, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Minus, ScanSearch, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Chargeur } from "../composants";
 import { fournisseur } from "../donnees";
-import { LIBELLE_INTERVALLE, type Actif, type Intervalle } from "../donnees/types";
+import { cleActif, LIBELLE_INTERVALLE, type Actif, type Intervalle } from "../donnees/types";
 import { classePct, formaterPrix } from "../format";
 import { symboleAffiche } from "../noms-affiches";
 import { messageErreur } from "./canaux";
 import type { ConfigNotifications } from "./config";
 import { construireInviteTechnique, interroger } from "./ia";
 import { SECRETS, secretExiste } from "./secrets";
-import { BOUGIES_MIN, lireTechnique, type LectureTechnique, type Niveau, type Scenario } from "./technique";
+import { BOUGIES_MIN, INTERVALLES_MULTI, lireTechnique, reperesDe, vueMultiIntervalles, type LectureTechnique, type Niveau, type ReperesAnalyse, type Scenario, type VueMulti } from "./technique";
 
 interface Props {
   actif: Actif;
   intervalle: Intervalle;
   config: ConfigNotifications;
   surConfigurer: () => void;
+  /** Demande au graphique de tracer (ou d'effacer, avec null) les niveaux et le scénario choisi. */
+  surReperes: (r: ReperesAnalyse | null) => void;
 }
 
 const couleurTendance = (t: string | null) => (t === "haussière" ? "text-hausse" : t === "baissière" ? "text-baisse" : "text-doux");
@@ -43,9 +45,9 @@ function ListeNiveaux({ titre, niveaux, prix, classe }: { titre: string; niveaux
   );
 }
 
-function CarteScenario({ s }: { s: Scenario }) {
+function CarteScenario({ s, trace, surTracer }: { s: Scenario; trace: boolean; surTracer: () => void }) {
   return (
-    <div className="rounded-xl border border-ligne p-3 text-sm">
+    <div className={`rounded-xl border p-3 text-sm ${trace ? "border-accent" : "border-ligne"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={`font-semibold ${s.sens === "haussier" ? "text-hausse" : "text-baisse"}`}>
           {s.sens === "haussier" ? "▲" : "▼"} {s.nom}
@@ -73,12 +75,15 @@ function CarteScenario({ s }: { s: Scenario }) {
         </dt>
         <dd className="m-0 font-mono">{s.ratio != null ? `${s.ratio.toFixed(1).replace(".", ",")} : 1` : "—"}</dd>
       </dl>
+      <button className={`bouton mt-2 !py-0.5 text-xs ${trace ? "bouton-actif" : ""}`} aria-pressed={trace} onClick={surTracer} title="Dessine la zone, l'invalidation et les objectifs de ce scénario sur le graphique">
+        {trace ? "Tracé sur le graphique" : "Tracer sur le graphique"}
+      </button>
     </div>
   );
 }
 
 /** Bouton « Analyse technique » de l'en-tête du graphique et son panneau : lecture calculée, et interprétation facultative par l'IA. */
-export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: Props) {
+export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, surReperes }: Props) {
   const [ouvert, setOuvert] = useState(false);
   const [lecture, setLecture] = useState<LectureTechnique | null | "trop-court">(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -87,11 +92,44 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: P
   const [iaEnCours, setIaEnCours] = useState(false);
   const [iaErreur, setIaErreur] = useState<string | null>(null);
 
+  const [afficher, setAfficher] = useState(true);
+  /** Panneau replié : le tracé reste sur le graphique, qu'on peut alors voir en entier. */
+  const [reduit, setReduit] = useState(false);
+  const [scenarioTrace, setScenarioTrace] = useState<string | null>(null);
+  const [multi, setMulti] = useState<VueMulti | null>(null);
+  const [multiEnCours, setMultiEnCours] = useState(false);
+  const [multiErreur, setMultiErreur] = useState<string | null>(null);
+  const reperesRef = useRef(surReperes);
+  reperesRef.current = surReperes;
+
   const id = `${actif.source}:${actif.symbole}:${intervalle}`;
   useEffect(() => {
     setTexteIa(null);
     setIaErreur(null);
+    setScenarioTrace(null);
   }, [id]);
+  useEffect(() => {
+    setMulti(null);
+    setMultiErreur(null);
+  }, [actif.source, actif.symbole]);
+
+  // Les niveaux (et le scénario choisi) sont tracés sur le graphique tant que le panneau est ouvert ; sa fermeture les efface.
+  useEffect(() => {
+    if (!ouvert || !afficher || !lecture || lecture === "trop-court") return reperesRef.current(null);
+    reperesRef.current(reperesDe(cleActif(actif), lecture, lecture.scenarios.find((x) => x.nom === scenarioTrace)));
+  }, [ouvert, afficher, lecture, scenarioTrace, actif]);
+  useEffect(() => () => reperesRef.current(null), []);
+
+  const comparer = async () => {
+    setMultiEnCours(true);
+    setMultiErreur(null);
+    const f = fournisseur(actif.source);
+    const res = await Promise.allSettled(INTERVALLES_MULTI.map(async (i) => lireTechnique(await f.bougies(actif.symbole, i), i)));
+    const lectures = res.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
+    if (lectures.length < 2) setMultiErreur("Moins de deux intervalles disposent d'assez d'historique pour la comparaison.");
+    else setMulti(vueMultiIntervalles(lectures));
+    setMultiEnCours(false);
+  };
 
   useEffect(() => {
     if (!ouvert) return;
@@ -117,7 +155,7 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: P
     setIaEnCours(true);
     setIaErreur(null);
     try {
-      const { systeme, utilisateur } = construireInviteTechnique(`${symboleAffiche(actif)}${actif.nom && actif.nom !== actif.symbole ? ` (${actif.nom})` : ""}`, l);
+      const { systeme, utilisateur } = construireInviteTechnique(`${symboleAffiche(actif)}${actif.nom && actif.nom !== actif.symbole ? ` (${actif.nom})` : ""}`, l, multi);
       setTexteIa(await interroger(config.ia.modele, systeme, utilisateur, 1100));
     } catch (e) {
       setIaErreur(messageErreur(e));
@@ -127,19 +165,36 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: P
 
   return (
     <>
-      <button className={`puce !py-[2px] text-xs ${ouvert ? "!border-accent !text-accent" : ""}`} aria-pressed={ouvert} title="Tendance, niveaux, signaux de retournement et scénarios d'étude pour le graphique affiché" onClick={() => setOuvert(!ouvert)}>
+      <button className={`puce !py-[2px] text-xs ${ouvert ? "!border-accent !text-accent" : ""}`} aria-pressed={ouvert} title="Tendance, niveaux, signaux de retournement et scénarios d'étude pour le graphique affiché" onClick={() => { setReduit(false); setOuvert(!ouvert); }}>
         <ScanSearch size={12} /> Analyse technique
       </button>
-      {ouvert && (
+      {ouvert && reduit && (
+        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full border border-ligne bg-carte px-3 py-1.5 text-xs shadow-xl">
+          <ScanSearch size={13} className="text-accent" />
+          <span>Analyse technique · {symboleAffiche(actif)}</span>
+          <button className="bouton !py-0.5 text-xs" onClick={() => setReduit(false)}>
+            Afficher
+          </button>
+          <button className="bouton-icone" aria-label="Fermer" onClick={() => setOuvert(false)}>
+            <X size={14} />
+          </button>
+        </div>
+      )}
+      {ouvert && !reduit && (
         <aside className="fixed bottom-6 right-6 top-24 z-40 flex w-[440px] max-w-[calc(100vw-3rem)] flex-col rounded-2xl border border-ligne bg-carte shadow-2xl" role="dialog" aria-label="Analyse technique">
           <div className="flex items-start justify-between gap-3 border-b border-ligne px-4 py-3">
             <div>
               <h2 className="m-0 text-sm font-semibold">Analyse technique · {symboleAffiche(actif)}</h2>
               <p className="m-0 text-xs text-doux">Sur le graphique affiché ({LIBELLE_INTERVALLE[intervalle]}). Changez d'intervalle pour une autre lecture.</p>
             </div>
-            <button className="bouton-icone" aria-label="Fermer" onClick={() => setOuvert(false)}>
-              <X size={16} />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <button className="bouton-icone" aria-label="Replier le panneau (le tracé reste sur le graphique)" title="Replier : le tracé reste sur le graphique" onClick={() => setReduit(true)}>
+                <Minus size={16} />
+              </button>
+              <button className="bouton-icone" aria-label="Fermer" onClick={() => setOuvert(false)}>
+                <X size={16} />
+              </button>
+            </div>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
             {erreur && <p className="m-0 text-xs text-baisse">Données indisponibles : {erreur}</p>}
@@ -176,6 +231,10 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: P
                   </span>
                 </div>
 
+                <label className="flex cursor-pointer items-center gap-2 text-xs">
+                  <input type="checkbox" checked={afficher} onChange={(e) => setAfficher(e.target.checked)} />
+                  Tracer les supports (S) et résistances (R) sur le graphique
+                </label>
                 <div className="grid grid-cols-2 gap-4">
                   <ListeNiveaux titre="Résistances" niveaux={lecture.resistances} prix={lecture.prix} classe="text-baisse" />
                   <ListeNiveaux titre="Supports" niveaux={lecture.supports} prix={lecture.prix} classe="text-hausse" />
@@ -206,13 +265,72 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: P
                   {lecture.scenarios.length ? (
                     <div className="space-y-2">
                       {lecture.scenarios.map((s) => (
-                        <CarteScenario key={s.nom} s={s} />
+                        <CarteScenario key={s.nom} s={s} trace={afficher && scenarioTrace === s.nom} surTracer={() => { setAfficher(true); setScenarioTrace(scenarioTrace === s.nom ? null : s.nom); }} />
                       ))}
                     </div>
                   ) : (
                     <p className="m-0 text-xs text-doux">Le prix est loin de tout niveau : aucun scénario net.</p>
                   )}
-                  <p className="m-0 mt-2 text-[11px] leading-snug text-doux">Repères de lecture calculés à partir des sommets, creux et de la volatilité (ATR). Ils décrivent des situations de graphique, pas des ordres : un niveau peut céder, un signal peut échouer. Ce n'est pas un conseil financier.</p>
+                  <p className="m-0 mt-2 text-[11px] leading-snug text-doux">Repères de lecture calculés à partir des sommets, creux et de la volatilité (ATR). Ils décrivent des situations de graphique, pas des ordres : un niveau peut céder, un signal peut échouer. Ce n'est ni un conseil en investissement, ni un ordre ou une recommandation d'achat ou de vente.</p>
+                </div>
+
+                <div className="border-t border-ligne pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-doux">Plusieurs intervalles à la fois</h3>
+                    <button className="bouton !py-0.5 text-xs" disabled={multiEnCours} onClick={() => void comparer()}>
+                      {multi ? "Actualiser" : "Comparer 1 h · 4 h · 1 j · 1 sem"}
+                    </button>
+                  </div>
+                  {multiEnCours && <Chargeur className="mt-2" texte="Calcul sur chaque intervalle…" />}
+                  {multiErreur && <p className="m-0 mt-2 text-xs text-baisse">{multiErreur}</p>}
+                  {multi && !multiEnCours && (
+                    <div className="mt-2 space-y-2">
+                      <p className="m-0 text-sm font-medium">{multi.alignement.phrase}</p>
+                      <table className="w-full border-collapse text-xs">
+                        <thead>
+                          <tr className="text-left text-doux">
+                            <th className="py-1 font-normal">Interv.</th>
+                            <th className="font-normal">Court</th>
+                            <th className="font-normal">Moyen</th>
+                            <th className="font-normal">Long</th>
+                            <th className="text-right font-normal">RSI</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {multi.lectures.map((l) => (
+                            <tr key={l.intervalle} className="border-t border-ligne">
+                              <td className="py-1 font-semibold">{LIBELLE_INTERVALLE[l.intervalle]}</td>
+                              {([l.tendance.court, l.tendance.moyen, l.tendance.long] as const).map((t, i) => (
+                                <td key={i} className={couleurTendance(t)}>
+                                  {t === "haussière" ? "▲" : t === "baissière" ? "▼" : t === "neutre" ? "●" : "—"}
+                                </td>
+                              ))}
+                              <td className="text-right font-mono">{l.rsi != null ? l.rsi.toFixed(0) : "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div>
+                        <div className="mb-1 text-xs text-doux" title="Niveaux désignés par au moins deux intervalles à moins de 0,8 % d'écart : ils ont plus de poids qu'un niveau isolé.">
+                          Niveaux confluents
+                        </div>
+                        {multi.niveauxConfluents.length ? (
+                          <ul className="m-0 list-none space-y-0.5 p-0 text-sm">
+                            {multi.niveauxConfluents.slice(0, 6).map((n) => (
+                              <li key={n.prix} className="flex items-baseline justify-between gap-2">
+                                <span className={`font-mono ${n.type === "support" ? "text-hausse" : "text-baisse"}`}>{formaterPrix(n.prix)}</span>
+                                <span className="text-xs text-doux">
+                                  {n.type} · {n.intervalles.map((i) => LIBELLE_INTERVALLE[i]).join(" + ")}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="text-xs text-doux">Aucun niveau commun à plusieurs intervalles.</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="border-t border-ligne pt-3">
@@ -231,7 +349,7 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer }: P
                   {iaEnCours && <Chargeur className="mt-2" texte="Analyse en cours…" />}
                   {iaErreur && <p className="m-0 mt-2 text-xs text-baisse">{iaErreur}</p>}
                   {texteIa && !iaEnCours && <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{texteIa}</div>}
-                  {!texteIa && !iaEnCours && !iaErreur && cle !== false && <p className="m-0 mt-1 text-xs text-doux">L'IA commente la lecture ci-dessus (elle n'a accès à aucune autre donnée ni à votre portefeuille).</p>}
+                  {!texteIa && !iaEnCours && !iaErreur && cle !== false && <p className="m-0 mt-1 text-xs text-doux">L'IA commente la lecture ci-dessus{multi ? " et la comparaison des intervalles" : ""} (elle n'a accès à aucune autre donnée ni à votre portefeuille).</p>}
                 </div>
               </>
             )}

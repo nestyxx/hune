@@ -9,6 +9,7 @@ import { notifier } from "./alertes/notifier";
 import { diffuser, nomCanal } from "./notifications/canaux";
 import { messageAlerte } from "./notifications/messages";
 import { useNotifications } from "./notifications/use-notifications";
+import type { ReperesAnalyse } from "./notifications/technique";
 import { PanneauAlertes } from "./alertes/panneau";
 import { useVerificationAlertes } from "./alertes/verification";
 import { BarreTitre } from "./barre-titre";
@@ -156,6 +157,8 @@ export default function App() {
   /** Alerte à ouvrir dans le formulaire de l'onglet Alertes (demandée depuis le graphique). */
   const [alerteAEditer, setAlerteAEditer] = useState<string | null>(null);
   const [prixLive, setPrixLive] = useState<number | null>(null);
+  /** Niveaux et scénario tracés sur le graphique par l'analyse technique. */
+  const [analyseTracee, setAnalyseTracee] = useState<ReperesAnalyse | null>(null);
   const [signalRecentrer, setSignalRecentrer] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
   const [compact, setCompact] = useState(false);
@@ -650,7 +653,7 @@ export default function App() {
               <div className={onglet === "graphique" ? "apparait flex min-h-0 flex-1 flex-col" : "hidden"}>
                 {actifSelectionne ? (
                   <>
-                    <EnteteActif actif={actifSelectionne} cotation={cotations[cleActif(actifSelectionne)]} prixLive={prixLive} intervalle={intervalle} config={notifs.config} surConfigurer={() => setOnglet("reglages")} />
+                    <EnteteActif actif={actifSelectionne} cotation={cotations[cleActif(actifSelectionne)]} prixLive={prixLive} intervalle={intervalle} config={notifs.config} surConfigurer={() => setOnglet("reglages")} surReperes={setAnalyseTracee} />
                     <Graphique
                       actif={actifSelectionne}
                       intervalle={intervalle}
@@ -696,6 +699,7 @@ export default function App() {
                       surSommets={(sommets) => setReglages((r) => ({ ...r, sommets }))}
                       dessins={dessinsActif}
                       surDeplacerNiveau={deplacerNiveau}
+                      analyse={analyseTracee}
                   surDessins={(liste) => setDessins((prec) => ({ ...prec, [actifSelectionne ? cleActif(actifSelectionne) : ""]: liste }))}
                     />
                   </>

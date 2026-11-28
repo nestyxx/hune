@@ -122,3 +122,48 @@ describe("invite de l'IA pour l'analyse technique", () => {
     expect(resumeTechnique("BTC", l)).toContain("intervalle 1d");
   });
 });
+
+import { reperesDe, vueMultiIntervalles } from "./technique";
+
+describe("vue multi-intervalles et repères", () => {
+  const haussiere = (i: "1h" | "4h" | "1d" | "1w") => ({ ...lireTechnique(serie(260, 0.5), "1d")!, intervalle: i });
+  const baissiere = (i: "1h" | "4h" | "1d" | "1w") => ({ ...lireTechnique(serie(260, -0.3, 300), "1d")!, intervalle: i });
+
+  it("conclut à la cohérence quand tous les horizons concordent", () => {
+    const v = vueMultiIntervalles([haussiere("1h"), haussiere("4h"), haussiere("1d")]);
+    expect(v.alignement).toMatchObject({ haussier: 3, baissier: 0, total: 3 });
+    expect(v.alignement.phrase).toMatch(/Tous les horizons analysés sont haussiers/);
+  });
+
+  it("signale des horizons contradictoires", () => {
+    const v = vueMultiIntervalles([haussiere("1h"), baissiere("1d")]);
+    expect(v.alignement.phrase).toMatch(/Horizons partagés \(1 haussier, 1 baissier\)/);
+  });
+
+  it("repère un niveau confluent entre deux intervalles", () => {
+    const base = lireTechnique(serie(260, 0.5), "1d")!;
+    const a = { ...base, intervalle: "1h" as const, supports: [{ prix: 100, touches: 2 }], resistances: [{ prix: 130, touches: 1 }], prix: 110 };
+    const b = { ...base, intervalle: "1d" as const, supports: [{ prix: 100.4, touches: 3 }], resistances: [{ prix: 150, touches: 1 }], prix: 110 };
+    const v = vueMultiIntervalles([a, b]);
+    expect(v.niveauxConfluents).toHaveLength(1);
+    expect(v.niveauxConfluents[0]).toMatchObject({ type: "support", intervalles: ["1h", "1d"] });
+    expect(v.niveauxConfluents[0].prix).toBeCloseTo(100.2, 1);
+  });
+
+  it("l'invite de l'IA reçoit la vue multi-intervalles quand elle existe", () => {
+    const l = lireTechnique(serie(260, 0.4), "1d")!;
+    const v = vueMultiIntervalles([{ ...l, intervalle: "1h" }, l]);
+    expect(construireInviteTechnique("BTC", l, v).utilisateur).toContain("Vue multi-intervalles");
+    expect(construireInviteTechnique("BTC", l).utilisateur).not.toContain("Vue multi-intervalles");
+  });
+
+  it("les repères reprennent niveaux et scénario choisi", () => {
+    const l = lireTechnique(serie(260, 0.4), "1d")!;
+    const sc = l.scenarios[0];
+    const r = reperesDe("binance:BTCUSDC", l, sc);
+    expect(r.cle).toBe("binance:BTCUSDC");
+    expect(r.supports).toEqual(l.supports.map((s) => s.prix));
+    expect(r.scenario?.invalidation).toBe(sc.invalidation);
+    expect(reperesDe("x", l).scenario).toBeUndefined();
+  });
+});

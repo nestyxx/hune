@@ -284,3 +284,74 @@ export function lireTechnique(bougies: Bougie[], intervalle: Intervalle): Lectur
     scenarios: construireScenarios(prix, atrEff, supports, resistances, tendance.moyen),
   };
 }
+
+// ---------------------------------------------------------------- repères à tracer sur le graphique
+
+/** Ce que l'analyse demande au graphique de dessiner (lignes de prix) : niveaux clés et, au choix, un scénario d'étude. */
+export interface ReperesAnalyse {
+  /** Actif concerné (`source:symbole`) : les repères ne s'affichent que sur son graphique. */
+  cle: string;
+  supports: number[];
+  resistances: number[];
+  scenario?: Pick<Scenario, "sens" | "nom" | "zone" | "invalidation" | "objectifs">;
+}
+
+export const reperesDe = (cle: string, l: LectureTechnique, scenario?: Scenario): ReperesAnalyse => ({
+  cle,
+  supports: l.supports.map((s) => s.prix),
+  resistances: l.resistances.map((r) => r.prix),
+  scenario: scenario ? { sens: scenario.sens, nom: scenario.nom, zone: scenario.zone, invalidation: scenario.invalidation, objectifs: scenario.objectifs } : undefined,
+});
+
+// ---------------------------------------------------------------- vue multi-intervalles
+
+export const INTERVALLES_MULTI: Intervalle[] = ["1h", "4h", "1d", "1w"];
+
+export interface NiveauConfluent {
+  prix: number;
+  type: "support" | "résistance";
+  intervalles: Intervalle[];
+}
+
+export interface VueMulti {
+  lectures: LectureTechnique[];
+  alignement: { haussier: number; baissier: number; neutre: number; total: number; phrase: string };
+  /** Niveaux que plusieurs intervalles désignent à moins de 0,8 % d'écart : ils comptent davantage. */
+  niveauxConfluents: NiveauConfluent[];
+}
+
+/** Compare les lectures de plusieurs intervalles : concordance des tendances moyennes et niveaux communs. */
+export function vueMultiIntervalles(lectures: LectureTechnique[]): VueMulti {
+  const total = lectures.length;
+  const compte = (t: Tendance) => lectures.filter((l) => l.tendance.moyen === t).length;
+  const haussier = compte("haussière");
+  const baissier = compte("baissière");
+  const neutre = total - haussier - baissier;
+  const phrase =
+    total === 0
+      ? "Aucune lecture disponible."
+      : haussier === total
+        ? "Tous les horizons analysés sont haussiers : la lecture est cohérente."
+        : baissier === total
+          ? "Tous les horizons analysés sont baissiers : la lecture est cohérente."
+          : haussier > 0 && baissier > 0
+            ? `Horizons partagés (${haussier} haussier${haussier > 1 ? "s" : ""}, ${baissier} baissier${baissier > 1 ? "s" : ""}) : signaux contradictoires, prudence sur les conclusions.`
+            : `${haussier > baissier ? "Penchant haussier" : baissier > haussier ? "Penchant baissier" : "Pas de direction nette"} : ${haussier + baissier} horizon${haussier + baissier > 1 ? "s" : ""} sur ${total} orienté${haussier + baissier > 1 ? "s" : ""}, les autres neutres.`;
+
+  const prix = lectures[0]?.prix ?? 0;
+  const points = lectures.flatMap((l) => [...l.supports, ...l.resistances].map((n) => ({ prix: n.prix, intervalle: l.intervalle })));
+  points.sort((a, b) => a.prix - b.prix);
+  const groupes: (typeof points)[] = [];
+  for (const p of points) {
+    const g = groupes[groupes.length - 1];
+    if (g && (p.prix - moyenne(g.map((x) => x.prix))) / p.prix <= 0.008) g.push(p);
+    else groupes.push([p]);
+  }
+  const niveauxConfluents = groupes
+    .map((g) => ({ prix: moyenne(g.map((x) => x.prix)), intervalles: [...new Set(g.map((x) => x.intervalle))] }))
+    .filter((g) => g.intervalles.length >= 2)
+    .map((g): NiveauConfluent => ({ ...g, type: g.prix < prix ? "support" : "résistance" }))
+    .sort((a, b) => Math.abs(a.prix - prix) - Math.abs(b.prix - prix));
+
+  return { lectures, alignement: { haussier, baissier, neutre, total, phrase }, niveauxConfluents };
+}

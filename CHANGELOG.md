@@ -3,6 +3,14 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.22.0] - 2026-11-28
+
+### Ajouté
+- **Niveaux tracés sur le graphique** : depuis l'analyse technique, les supports (S) et résistances (R) se dessinent sur le graphique, et chaque scénario d'étude a un bouton « Tracer sur le graphique » qui dessine sa zone, son niveau d'invalidation et ses objectifs. Le panneau peut être replié pour voir le graphique en entier ; le tracé disparaît à la fermeture.
+- **Analyse sur plusieurs intervalles à la fois** : « Comparer 1 h · 4 h · 1 j · 1 sem » donne la tendance de chaque horizon, indique s'ils concordent ou se contredisent, et repère les **niveaux confluents** (désignés par au moins deux intervalles à moins de 0,8 % d'écart, donc plus solides qu'un niveau isolé). L'interprétation par l'IA en tient compte.
+
+Rappel, répété dans l'application : ces repères décrivent des situations de graphique ; ce ne sont ni un conseil en investissement, ni un ordre d'achat ou de vente.
+
 ## [0.21.0] - 2026-11-28
 
 ### Ajouté
