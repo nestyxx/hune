@@ -25,6 +25,8 @@ interface Props {
   actifParDefaut: string | null;
   /** Catégorie de la liste d'un actif (pour regrouper les alertes par catégorie). */
   categorieDe: (a: Actif) => string;
+  /** Catégories dans l'ordre de la liste d'actifs : les groupes « par catégorie » suivent le même ordre. */
+  ordreCategories?: string[];
   /** Dernier prix connu d'un actif (clé `source:symbole`) : sert au tri par distance et à l'écart affiché. */
   prixDe: (cle: string) => number | undefined;
   alertes: Alerte[];
@@ -75,7 +77,7 @@ function texteValeur(a: Alerte): string {
 }
 
 /** Onglet « Alertes » : formulaire de création + liste (armées / déclenchées avec bouton Réarmer). */
-export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, prixDe, alertes, surCreation, surModification, surRearmement, surSuppression, surOuvrirActif, editerId, surEditionOuverte, derniereVerification, erreur, periodeS }: Props) {
+export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCategories, prixDe, alertes, surCreation, surModification, surRearmement, surSuppression, surOuvrirActif, editerId, surEditionOuverte, derniereVerification, erreur, periodeS }: Props) {
   const [cle, setCle] = useState<string>("");
   const [type, setType] = useState<TypeFormulaire>("prix");
   const [sensPrix, setSensPrix] = useState<"au-dessus" | "en-dessous">("au-dessus");
@@ -246,8 +248,21 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, prixDe, al
       m.set(cle, g);
     }
     const aDeclenchee = (g: { alertes: Alerte[] }) => Number(g.alertes.some((a) => a.statut === "declenchee"));
-    return [...m.values()].sort((x, y) => (groupement === "etat" ? Number(y.cle === "Déclenchées") - Number(x.cle === "Déclenchées") : aDeclenchee(y) - aDeclenchee(x) || x.titre.localeCompare(y.titre, "fr")));
+    const rang = (cle: string) => {
+      const i = ordreCategories?.indexOf(cle) ?? -1;
+      return i < 0 ? Infinity : i;
+    };
+    return [...m.values()].sort((x, y) =>
+      groupement === "etat"
+        ? Number(y.cle === "Déclenchées") - Number(x.cle === "Déclenchées")
+        : groupement === "categorie"
+          ? aDeclenchee(y) - aDeclenchee(x) || rang(x.cle) - rang(y.cle) || x.titre.localeCompare(y.titre, "fr")
+          : aDeclenchee(y) - aDeclenchee(x) || x.titre.localeCompare(y.titre, "fr"),
+    );
   })();
+
+  /** Un groupe a son en-tête (nom, repli) : toujours par catégorie ou par état ; par actif, seulement s'il a plusieurs alertes (sinon la ligne porte déjà le nom). */
+  const avecEntete = (g: { cle: string; alertes: Alerte[] }) => !!g.cle && (groupement !== "actif" || g.alertes.length > 1);
 
   const choixIntervalle = (
     <Liste titre="Intervalle">
@@ -410,11 +425,11 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, prixDe, al
             <option value="actif">Actif A → Z</option>
             <option value="distance">Plus proches du prix</option>
           </select>
-          {groupement !== "aucun" && groupes.some((g) => g.alertes.length > 1) && (
+          {groupement !== "aucun" && groupes.some(avecEntete) && (
             <button
               className="bouton"
-              title={repliees.length ? "Déplier tous les groupes" : "Replier tous les groupes (ceux d'une seule alerte restent visibles)"}
-              onClick={() => setRepliees(repliees.length ? [] : groupes.filter((g) => g.cle && g.alertes.length > 1).map((g) => g.cle))}
+              title={repliees.length ? "Déplier tous les groupes" : "Replier tous les groupes"}
+              onClick={() => setRepliees(repliees.length ? [] : groupes.filter(avecEntete).map((g) => g.cle))}
             >
               {repliees.length ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {repliees.length ? "Tout déplier" : "Tout replier"}
             </button>
@@ -444,11 +459,11 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, prixDe, al
       {alertes.length > 0 && visibles.length === 0 && <p className="text-doux">Aucune alerte ne correspond à ce filtre.</p>}
       <div className="space-y-3">
         {groupes.map((g) => {
-          const replie = !!g.cle && repliees.includes(g.cle);
+          const replie = avecEntete(g) && repliees.includes(g.cle);
           const nbDecl = g.alertes.filter((a) => a.statut === "declenchee").length;
           return (
             <section key={g.cle || "tout"} className="overflow-hidden rounded-2xl border border-ligne bg-carte">
-              {g.cle && g.alertes.length > 1 && (
+              {avecEntete(g) && (
                 <button className="flex w-full items-center gap-2 bg-transparent px-3 py-2 text-left text-texte hover:bg-fond" onClick={() => setRepliees(replie ? repliees.filter((c) => c !== g.cle) : [...repliees, g.cle])}>
                   {replie ? <ChevronRight size={14} className="text-doux" /> : <ChevronDown size={14} className="text-doux" />}
                   {g.actif && <IconeActif actif={g.actif} taille={20} />}
@@ -460,7 +475,7 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, prixDe, al
                   </span>
                 </button>
               )}
-              {(!replie || g.alertes.length === 1) && (
+              {!replie && (
                 <ul className="m-0 list-none p-0">
                   {g.alertes.map((a) => {
                     const o = origine(a);

@@ -737,6 +737,7 @@ export default function App() {
                   actifs={actifs}
                   actifParDefaut={selection}
                   categorieDe={(x) => categorieDe(x, categories)}
+                  ordreCategories={categories}
                   prixDe={(cle) => cotations[cle]?.prix}
                   alertes={alertes}
                   surCreation={(a) => changerAlertes((l) => [...l, a])}

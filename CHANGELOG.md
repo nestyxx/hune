@@ -3,6 +3,12 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.8] - 2026-11-28
+
+### Corrigé
+- **Alertes classées par catégorie** : une catégorie qui n'avait qu'une seule alerte s'affichait sans son nom (une ligne isolée en tête de liste, comme l'alerte d'Alphabet sans « CTO »). Chaque catégorie a maintenant son en-tête, repliable, même avec une seule alerte (idem « par état »).
+- Les groupes « par catégorie » suivent l'**ordre de votre liste d'actifs** (au lieu de l'ordre alphabétique), les groupes qui contiennent une alerte déclenchée restant en premier.
+
 ## [0.26.7] - 2026-11-28
 
 ### Corrigé
