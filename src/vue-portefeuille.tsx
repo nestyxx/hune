@@ -449,7 +449,8 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
       </div>
 
       {/* Barre collante : filtres et totaux restent visibles quand on défile une longue liste de positions. */}
-      <div ref={barre} className="sticky top-0 z-20 -mx-6 flex flex-wrap items-center gap-x-3 gap-y-2 bg-fond px-6 pb-4 pt-2.5 shadow-[0_1px_0_var(--color-ligne),0_6px_14px_-8px_rgb(16_24_40/0.25)]">
+      <div ref={barre} className="sticky top-0 z-20 -mx-6 bg-carte px-6 pb-3 pt-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-ligne bg-fond px-4 py-2.5 shadow-[0_6px_14px_-8px_rgb(16_24_40/0.25)]">
         {plateformes.length > 1 && (
           <div className="segments flex-wrap" role="group" aria-label="Plateforme" title="Afficher l'ensemble du portefeuille ou une seule plateforme">
             <button aria-pressed={!filtreActif} className="segment" onClick={() => setPlateformeFiltre(null)}>
@@ -485,6 +486,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
             {affichees.length} ligne{affichees.length > 1 ? "s" : ""} · <span className="font-mono text-texte">{m(tot.valeurEur)}</span> · <span className={classePct(tot.pnlPct)}>{formaterPct(tot.pnlPct)}</span>
           </span>
         )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

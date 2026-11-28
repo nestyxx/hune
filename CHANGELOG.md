@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.5] - 2026-11-28
+
+### Modifié
+- **Portefeuille : barre de filtres en pastille.** Quand on défile, la barre n'est plus une bande de bord à bord aux coins carrés collée au sommet (avec un trou blanc à la place de la barre de défilement) : c'est une pastille arrondie, à l'intérieur de la page, avec une marge au-dessus et en dessous. L'en-tête du tableau se cale juste dessous, coins arrondis.
+
 ## [0.26.4] - 2026-11-28
 
 ### Modifié
