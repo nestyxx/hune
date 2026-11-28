@@ -278,27 +278,30 @@ describe("récap", () => {
     expect(r.texte).toContain("Objectif proche : NVDA à 2,5 %");
     expect(r.texte).not.toContain("Commentaire IA");
   });
-  it("version Markdown (ntfy) et HTML (e-mail) mises en forme", () => {
+  it("version enrichie (ntfy) et HTML (e-mail) mises en forme", () => {
     const r = construireRecap(donnees(), "matin");
-    expect(r.markdown).toContain("### Portefeuille");
-    expect(r.markdown).toContain("**Valeur** : 12 345 €");
-    expect(r.markdown).toContain("**Hausses** : NVDA +3,2 %");
+    expect(r.riche).toContain("💼 PORTEFEUILLE\nValeur : 12 345 €");
+    expect(r.riche).toContain("Hausses : NVDA ▲ +3,2 %");
+    expect(r.riche).toContain("Baisses : BTCUSDT ▼ −1,1 %");
+    expect(r.riche).not.toContain("**");
     expect(r.balises).toEqual(["sunrise", "newspaper"]);
     expect(construireRecap(donnees(), "soir").balises?.[0]).toBe("city_sunset");
     // les variations sont colorées dans l'e-mail
     expect(r.html).toContain('color:#1a8f5c;font-weight:600">+3,2 %');
     expect(r.html).toContain('color:#d64550;font-weight:600">−1,1 %');
   });
-  it("ntfy : Markdown, icône, pictogrammes et priorité du message", () => {
+  it("ntfy : texte enrichi, icône, pictogrammes et priorité du message", () => {
     const c = clone();
     const a = { actif: { source: "binance" as const, symbole: "BTCUSDC", nom: "Bitcoin" }, condition: { type: "prix" as const, sens: "en-dessous" as const, seuil: 50000 }, slLot: "lot-1" };
     const stop = messageAlerte(a, "49 900");
     const corps = JSON.parse(requeteNtfy(c.ntfy, stop).corps!);
-    expect(corps).toMatchObject({ markdown: true, priority: 5, tags: ["rotating_light", "octagonal_sign"] });
+    expect(corps).toMatchObject({ priority: 5, tags: ["rotating_light", "octagonal_sign"] });
+    expect(corps.markdown).toBeUndefined(); // pas de Markdown : rendu trop variable selon l'application ntfy
     expect(corps.icon).toMatch(/^https:\/\/raw\.githubusercontent\.com\/nestyxx\/hune\//);
-    expect(corps.message).toContain("**Valeur actuelle** : 49 900");
-    // sans version Markdown : texte brut, pas de drapeau
-    expect(JSON.parse(requeteNtfy(c.ntfy, msg).corps!).markdown).toBeUndefined();
+    expect(corps.message).toContain("🚨 Prix");
+    expect(corps.message).toContain("💰 Valeur actuelle : 49 900");
+    // sans version enrichie : texte brut
+    expect(JSON.parse(requeteNtfy(c.ntfy, msg).corps!).message).toBe(msg.texte);
   });
   it("la version SMS tient en 160 caractères", () => {
     const r = construireRecap(donnees(), "soir");

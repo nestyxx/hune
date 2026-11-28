@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.4] - 2026-11-28
+
+### Modifié
+- **ntfy : fin du Markdown.** Chaque application ntfy (web, Android, iOS) l'affiche à sa façon et le web laissait de grands blancs entre les lignes. Le message est maintenant du **texte compact enrichi** : titres de section en majuscules précédés d'un émoji (💼 portefeuille, 👀 liste de suivi, 🌍 marché, 🔔 alertes, 🤖 commentaire IA), flèches ▲ ▼ devant les variations, et le logo de Hune à côté. Les alertes ont leurs émojis (📈 🎯 🚨 💰). Même rendu partout, y compris dans la notification elle-même.
+
 ## [0.26.3] - 2026-11-28
 
 ### Modifié

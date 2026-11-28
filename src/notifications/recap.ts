@@ -75,8 +75,11 @@ interface Section {
   libre?: boolean;
 }
 
-/** Met le libellé d'une ligne « Libellé : valeur » en gras (Markdown). */
-const grasLibelle = (l: string) => l.replace(/^([^:•]{1,32}?) : /, "**$1** : ");
+/** Émoji de titre de section pour ntfy. */
+const EMOJI_SECTION: Record<string, string> = { Portefeuille: "💼", "Liste de suivi": "👀", Marché: "🌍", Alertes: "🔔" };
+
+/** Ajoute une flèche devant chaque variation (▲ +1,2 %, ▼ −1,2 %) : la couleur n'existe pas en texte brut. */
+const flechesPct = (l: string) => l.replace(/([+−])(\d[\d\s ]*(?:,\d+)?\s?%)/g, (t, s: string) => `${s === "+" ? "▲" : "▼"} ${t}`);
 
 /** Colore les variations (+1,2 % en vert, −1,2 % en rouge) dans un fragment HTML déjà échappé. */
 const colorerPct = (h: string) => h.replace(/([+−])(\d[\d\s ]*(?:,\d+)?\s?%)/g, (t, s: string) => `<span style="color:${s === "+" ? "#1a8f5c" : "#d64550"};font-weight:600">${t}</span>`);
@@ -144,9 +147,7 @@ export function construireRecap(d: DonneesRecap, creneau: Creneau): Message {
     titre,
     sec.map((x) => `<h3 style="margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#667389">${echapper(x.titre)}</h3><p style="margin:0;line-height:1.6">${x.lignes.map((l) => (x.libre ? echapper(l) : colorerPct(echapper(l)))).join("<br>")}</p>`).join(""),
   );
-  // ntfy : même contenu en Markdown. Les lignes sont des puces (rendu identique partout : un simple retour à la ligne est lu
-  // tantôt comme une coupure, tantôt comme un espace selon l'application) ; le commentaire de l'IA reste en paragraphes.
-  const puces = (x: Section) => x.lignes.map((l) => `- ${grasLibelle(l.replace(/^•\s*/, ""))}`).join("\n");
-  const markdown = sec.map((x) => `### ${x.titre}\n${x.libre ? x.lignes.join("\n\n") : puces(x)}`).join("\n\n") + "\n\n*Données différées, aucune valeur de conseil.*";
-  return { evenement: "recap", titre, texte, court: courtDe(d, m), html, markdown, balises: [creneau === "matin" ? "sunrise" : "city_sunset", "newspaper"] };
+  // ntfy : texte brut enrichi d'émojis et de flèches (le Markdown est rendu très différemment selon l'application ntfy : blancs énormes dans le web).
+  const riche = sec.map((x) => `${x.libre ? "🤖" : (EMOJI_SECTION[x.titre] ?? "▪️")} ${x.titre.toUpperCase()}\n${x.lignes.map((l) => (x.libre ? l : flechesPct(l))).join("\n")}`).join("\n\n") + "\n\n— Données différées, aucune valeur de conseil.";
+  return { evenement: "recap", titre, texte, court: courtDe(d, m), html, riche, balises: [creneau === "matin" ? "sunrise" : "city_sunset", "newspaper"] };
 }

@@ -11,8 +11,8 @@ export interface Message {
   court: string;
   /** Version HTML pour l'e-mail ; à défaut, le texte brut. */
   html?: string;
-  /** Version Markdown (ntfy l'affiche en gras, titres, listes) ; à défaut, le texte brut. */
-  markdown?: string;
+  /** Texte brut enrichi d'émojis (titres de section, flèches ▲▼) pour ntfy ; à défaut, le texte brut. Pas de Markdown : chaque application ntfy l'affiche à sa façon. */
+  riche?: string;
   /** Pictogrammes ntfy (noms d'émojis) ; à défaut, ceux du type d'événement. */
   balises?: string[];
   /** Priorité ntfy de 1 à 5 ; à défaut 4 (alertes) ou 3 (récap). */
@@ -102,8 +102,7 @@ export function requeteNtfy(c: ConfigNotifications["ntfy"], m: Message): Requete
     corps: JSON.stringify({
       topic: c.sujet.trim(),
       title: m.titre,
-      message: couper(m.markdown ?? m.texte, 3500),
-      ...(m.markdown ? { markdown: true } : {}),
+      message: couper(m.riche ?? m.texte, 3500),
       priority: m.priorite ?? (m.evenement === "recap" ? 3 : 4),
       tags: m.balises ?? BALISES_NTFY[m.evenement],
       icon: ICONE_NTFY,
