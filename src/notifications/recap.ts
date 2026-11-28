@@ -70,7 +70,18 @@ export function creneauxDus(recap: { matin: { actif: boolean; heure: string }; s
 interface Section {
   titre: string;
   lignes: string[];
+  /** Texte libre (commentaire de l'IA) : pas de mise en forme « libellé : valeur ». */
+  libre?: boolean;
 }
+
+/** Logo de Hune pour l'e-mail (image du dépôt public ; certains clients de messagerie demandent avant de l'afficher). */
+const LOGO_URL = "https://raw.githubusercontent.com/nestyxx/hune/main/src-tauri/icons/128x128.png";
+
+/** Met le libellé d'une ligne « Libellé : valeur » en gras (Markdown). */
+const grasLibelle = (l: string) => l.replace(/^([^:•]{1,32}?) : /, "**$1** : ");
+
+/** Colore les variations (+1,2 % en vert, −1,2 % en rouge) dans un fragment HTML déjà échappé. */
+const colorerPct = (h: string) => h.replace(/([+−])(\d[\d\s ]*(?:,\d+)?\s?%)/g, (t, s: string) => `<span style="color:${s === "+" ? "#1a8f5c" : "#d64550"};font-weight:600">${t}</span>`);
 
 /** Sections du récap, communes au texte, au HTML et au SMS. */
 function sections(d: DonneesRecap, m: (eur: number | null) => string): Section[] {
@@ -109,7 +120,7 @@ function sections(d: DonneesRecap, m: (eur: number | null) => string): Section[]
   for (const n of d.niveaux.slice(0, 5)) al.push(`${n.type === "TP" ? "Objectif" : "Stop"} proche : ${n.symbole} à ${Math.abs(n.distancePct).toFixed(1).replace(".", ",")} %`);
   s.push({ titre: "Alertes", lignes: al });
 
-  if (d.commentaireIa) s.push({ titre: "Commentaire IA (indicatif, pas un conseil)", lignes: d.commentaireIa.split(/\n+/).filter(Boolean) });
+  if (d.commentaireIa) s.push({ titre: "Commentaire IA (indicatif, pas un conseil)", lignes: d.commentaireIa.split(/\n+/).filter(Boolean), libre: true });
   return s;
 }
 
@@ -132,9 +143,12 @@ export function construireRecap(d: DonneesRecap, creneau: Creneau): Message {
   const sec = sections(d, m);
   const texte = sec.map((x) => `${x.titre}\n${x.lignes.join("\n")}`).join("\n\n");
   const html =
-    `<div style="font-family:Segoe UI,Arial,sans-serif;color:#182132;max-width:560px">` +
-    `<h2 style="margin:0 0 12px;font-weight:600">${echapper(titre)}</h2>` +
-    sec.map((x) => `<h3 style="margin:16px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#667389">${echapper(x.titre)}</h3><p style="margin:0;line-height:1.55">${x.lignes.map(echapper).join("<br>")}</p>`).join("") +
-    `<p style="margin:20px 0 0;font-size:11px;color:#667389">Envoyé par Hune depuis votre ordinateur. Données différées, aucune valeur de conseil.</p></div>`;
-  return { evenement: "recap", titre, texte, court: courtDe(d, m), html };
+    `<div style="font-family:Segoe UI,Arial,sans-serif;color:#182132;max-width:560px;border:1px solid #dfe5ef;border-radius:12px;overflow:hidden">` +
+    `<div style="background:#4f7fe0;color:#fff;padding:14px 20px"><img src="${LOGO_URL}" alt="" width="28" height="28" style="vertical-align:middle;border-radius:6px;margin-right:10px"><span style="font-size:18px;font-weight:600;vertical-align:middle">${echapper(titre)}</span></div>` +
+    `<div style="padding:4px 20px 16px">` +
+    sec.map((x) => `<h3 style="margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#667389">${echapper(x.titre)}</h3><p style="margin:0;line-height:1.6">${x.lignes.map((l) => (x.libre ? echapper(l) : colorerPct(echapper(l)))).join("<br>")}</p>`).join("") +
+    `<p style="margin:20px 0 0;font-size:11px;color:#667389">Envoyé par Hune depuis votre ordinateur. Données différées, aucune valeur de conseil.</p></div></div>`;
+  // ntfy : même contenu en Markdown (titres, libellés en gras), avec une icône d'émoji selon le créneau.
+  const markdown = sec.map((x) => `### ${x.titre}\n${x.lignes.map((l) => (x.libre ? l : grasLibelle(l))).join("  \n")}`).join("\n\n") + "\n\n*Données différées, aucune valeur de conseil.*";
+  return { evenement: "recap", titre, texte, court: courtDe(d, m), html, markdown, balises: [creneau === "matin" ? "sunrise" : "city_sunset", "newspaper"] };
 }

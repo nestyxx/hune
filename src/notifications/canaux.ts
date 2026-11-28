@@ -11,6 +11,12 @@ export interface Message {
   court: string;
   /** Version HTML pour l'e-mail ; à défaut, le texte brut. */
   html?: string;
+  /** Version Markdown (ntfy l'affiche en gras, titres, listes) ; à défaut, le texte brut. */
+  markdown?: string;
+  /** Pictogrammes ntfy (noms d'émojis) ; à défaut, ceux du type d'événement. */
+  balises?: string[];
+  /** Priorité ntfy de 1 à 5 ; à défaut 4 (alertes) ou 3 (récap). */
+  priorite?: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface ResultatEnvoi {
@@ -81,6 +87,8 @@ export interface RequeteHttp {
 
 const JSON_ENTETE: [string, string] = ["Content-Type", "application/json"];
 const BALISES_NTFY: Record<Evenement, string[]> = { alertes: ["bell"], niveaux: ["dart"], recap: ["newspaper"] };
+/** Logo affiché à côté de la notification : ntfy le télécharge depuis le dépôt public de Hune (aucune donnée vous concernant). */
+export const ICONE_NTFY = "https://raw.githubusercontent.com/nestyxx/hune/main/src-tauri/icons/128x128.png";
 
 export function requeteNtfy(c: ConfigNotifications["ntfy"], m: Message): RequeteHttp {
   const entetes: [string, string][] = [JSON_ENTETE];
@@ -91,7 +99,15 @@ export function requeteNtfy(c: ConfigNotifications["ntfy"], m: Message): Requete
     methode: "POST",
     url: c.serveur.trim().replace(/\/+$/, ""),
     entetes,
-    corps: JSON.stringify({ topic: c.sujet.trim(), title: m.titre, message: couper(m.texte, 3500), priority: m.evenement === "recap" ? 3 : 4, tags: BALISES_NTFY[m.evenement] }),
+    corps: JSON.stringify({
+      topic: c.sujet.trim(),
+      title: m.titre,
+      message: couper(m.markdown ?? m.texte, 3500),
+      ...(m.markdown ? { markdown: true } : {}),
+      priority: m.priorite ?? (m.evenement === "recap" ? 3 : 4),
+      tags: m.balises ?? BALISES_NTFY[m.evenement],
+      icon: ICONE_NTFY,
+    }),
   };
 }
 

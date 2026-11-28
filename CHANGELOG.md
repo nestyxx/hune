@@ -3,6 +3,13 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.0] - 2026-11-28
+
+### Modifié
+- **Notifications ntfy plus soignées** : le message est mis en forme en **Markdown** (titres de section, libellés en gras) et ntfy affiche le **logo de Hune** à côté. Chaque type a ses pictogrammes : 🌅 / 🌇 pour le récap du matin / du soir, 🔔 pour une alerte, 🎯 pour un objectif atteint, 🚨 pour un stop loss, qui passe en **priorité urgente**. Le texte brut reste envoyé si le Markdown n'est pas affiché.
+- **E-mails plus soignés** : bandeau bleu avec le logo et le titre, variations en vert ou en rouge.
+- Le logo est téléchargé par ntfy (ou votre client de messagerie) depuis le dépôt public de Hune sur GitHub : aucune donnée vous concernant n'est envoyée.
+
 ## [0.25.2] - 2026-11-28
 
 ### Corrigé

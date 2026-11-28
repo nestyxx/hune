@@ -149,7 +149,7 @@ Dans **Réglages › Alertes et notifications**, vous **ajoutez les canaux voulu
 
 | Canal | Ce qu'il faut |
 |---|---|
-| **ntfy** | Un sujet (topic). Serveur ouvert, **jeton d'accès** ou **identifiant et mot de passe** : gratuit, sans compte sur ntfy.sh ou sur votre propre serveur. |
+| **ntfy** | Un sujet (topic). Serveur ouvert, **jeton d'accès** ou **identifiant et mot de passe** : gratuit, sans compte sur ntfy.sh ou sur votre propre serveur. Messages en Markdown avec le logo de Hune et des pictogrammes (🌅 récap, 🔔 alerte, 🎯 objectif, 🚨 stop loss en priorité urgente). |
 | **E-mail** | Un serveur SMTP (Gmail, OVH, Brevo, Synology MailPlus…), STARTTLS, SSL/TLS ou réseau local. |
 | **SMS** | Au choix **Brevo** (clé d'API) ou **OVHcloud** (clés d'application, Europe ou Canada). Messages de 160 caractères sans accents ; les SMS ne reçoivent pas le récap par défaut. |
 | **Telegram** | Un bot (jeton) et un identifiant de conversation. |
