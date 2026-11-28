@@ -3,6 +3,16 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.23.0] - 2026-11-28
+
+### Ajouté
+- **Catalogue des modèles d'OpenRouter dans Hune** : Réglages › Intelligence artificielle › « Parcourir… » liste tous les modèles de texte avec leur fenêtre de contexte et leur prix par million de jetons. Recherche par mots (nom ou identifiant), filtre « Gratuits seulement », un clic pour choisir. Plus besoin d'aller sur le site pour copier un identifiant.
+- **Le test de l'IA vérifie d'abord le modèle** : si l'identifiant n'existe pas sur OpenRouter, il le dit et propose les identifiants les plus proches.
+
+### Corrigé
+- **Erreurs réseau lisibles** : « error sending request » ne disait rien. Les envois (IA, ntfy, Telegram…) affichent maintenant la cause réelle (délai dépassé, connexion refusée, certificat, DNS…), sans jamais révéler l'adresse ni les jetons. Une coupure de connexion isolée est retentée une fois.
+- Délai de l'IA porté à 120 s (les modèles « réflexion » peuvent être longs), et le test laisse au modèle de quoi répondre.
+
 ## [0.22.2] - 2026-11-28
 
 ### Corrigé

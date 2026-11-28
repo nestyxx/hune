@@ -70,7 +70,7 @@ export async function interroger(modele: string, systeme: string, utilisateur: s
       ["X-Title", "Hune"],
     ],
     corps: JSON.stringify({ model: modele.trim() || "openrouter/auto", max_tokens: maxTokens, temperature: 0.4, messages: [{ role: "system", content: systeme }, { role: "user", content: utilisateur }] }),
-    delai_s: 90,
+    delai_s: 120,
   });
   return couper(extraireReponseIA(corps), 6000);
 }

@@ -89,6 +89,8 @@ pub struct Requete {
     corps: Option<String>,
     /// Délai maximal en secondes (20 par défaut).
     delai_s: Option<u64>,
+    /// Taille maximale de la réponse en octets (256 Ko par défaut, 8 Mo au plus) : la liste des modèles d'OpenRouter dépasse 256 Ko.
+    taille_max: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -107,9 +109,30 @@ fn client(delai_s: u64) -> Result<reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
-fn tronquer(mut texte: String) -> String {
-    if texte.len() > REPONSE_MAX {
-        let mut n = REPONSE_MAX;
+/// Message d'une erreur réseau avec toute sa chaîne de causes (« error sending request » seul ne dit rien : DNS, certificat, connexion refusée, délai…). L'URL n'y figure jamais.
+fn detail_erreur(e: reqwest::Error) -> String {
+    use std::error::Error;
+    let mut causes = Vec::new();
+    let mut cause = e.source();
+    while let Some(c) = cause {
+        causes.push(c.to_string());
+        cause = c.source();
+    }
+    let mut texte = e.without_url().to_string();
+    for c in causes {
+        texte.push_str(" : ");
+        texte.push_str(&c);
+    }
+    texte
+}
+
+fn tronquer(texte: String) -> String {
+    tronquer_a(texte, REPONSE_MAX)
+}
+
+fn tronquer_a(mut texte: String, max: usize) -> String {
+    if texte.len() > max {
+        let mut n = max;
         while !texte.is_char_boundary(n) {
             n -= 1;
         }
@@ -126,17 +149,38 @@ pub async fn http_requete(requete: Requete) -> Result<Reponse, String> {
         return Err("Seules les adresses http(s) sont acceptées".into());
     }
     let methode = reqwest::Method::from_bytes(requete.methode.to_uppercase().as_bytes()).map_err(|_| "Méthode HTTP invalide".to_string())?;
-    let mut r = client(requete.delai_s.unwrap_or(20))?.request(methode, &url);
+    let mut entetes = Vec::with_capacity(requete.entetes.len());
     for (nom, valeur) in &requete.entetes {
-        r = r.header(nom.as_str(), substituer(valeur)?);
+        entetes.push((nom.clone(), substituer(valeur)?));
     }
-    if let Some(corps) = &requete.corps {
-        r = r.body(substituer(corps)?);
-    }
-    let reponse = r.send().await.map_err(|e| e.without_url().to_string())?;
+    let corps_requete = requete.corps.as_deref().map(substituer).transpose()?;
+    let client = client(requete.delai_s.unwrap_or(20))?;
+    let mut tentative = 0;
+    let reponse = loop {
+        let mut r = client.request(methode.clone(), &url);
+        for (nom, valeur) in &entetes {
+            r = r.header(nom.as_str(), valeur.as_str());
+        }
+        if let Some(c) = &corps_requete {
+            r = r.body(c.clone());
+        }
+        match r.send().await {
+            Ok(rep) => break rep,
+            // Une coupure de connexion isolée (et non un délai dépassé) mérite une seconde chance.
+            Err(e) if tentative == 0 && e.is_connect() && !e.is_timeout() => {
+                tentative += 1;
+                tokio_pause().await;
+            }
+            Err(e) => return Err(detail_erreur(e)),
+        }
+    };
     let statut = reponse.status().as_u16();
-    let corps = reponse.text().await.map_err(|e| e.without_url().to_string())?;
-    Ok(Reponse { statut, corps: tronquer(corps) })
+    let corps = reponse.text().await.map_err(detail_erreur)?;
+    Ok(Reponse { statut, corps: tronquer_a(corps, requete.taille_max.unwrap_or(REPONSE_MAX).clamp(1024, 8 * 1024 * 1024)) })
+}
+
+async fn tokio_pause() {
+    tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(800))).await.ok();
 }
 
 #[derive(Deserialize)]
@@ -227,7 +271,7 @@ pub async fn envoyer_sms_ovh(sms: SmsOvh) -> Result<String, String> {
     let consommateur = secret_lire("ovh-consumer").ok_or("Consumer key OVH non renseignée")?;
     let c = client(20)?;
     // L'horodatage signé doit être celui du serveur OVH.
-    let horodatage = c.get(format!("{base}/auth/time")).send().await.map_err(|e| e.without_url().to_string())?.text().await.map_err(|e| e.without_url().to_string())?;
+    let horodatage = c.get(format!("{base}/auth/time")).send().await.map_err(detail_erreur)?.text().await.map_err(detail_erreur)?;
     let horodatage = horodatage.trim().to_string();
     let url = format!("{base}/sms/{}/jobs", sms.service);
     let mut corps = serde_json::json!({
@@ -252,9 +296,9 @@ pub async fn envoyer_sms_ovh(sms: SmsOvh) -> Result<String, String> {
         .body(corps)
         .send()
         .await
-        .map_err(|e| e.without_url().to_string())?;
+        .map_err(detail_erreur)?;
     let statut = reponse.status();
-    let texte = tronquer(reponse.text().await.map_err(|e| e.without_url().to_string())?);
+    let texte = tronquer(reponse.text().await.map_err(detail_erreur)?);
     if statut.is_success() {
         Ok(texte)
     } else {
@@ -312,6 +356,7 @@ mod tests {
             entetes: vec![("X-Test".into(), "Bearer {{secret:test-envoi}}".into())],
             corps: Some("{\"a\":1}".into()),
             delai_s: Some(5),
+            taille_max: None,
         };
         let reponse = tauri::async_runtime::block_on(http_requete(r)).unwrap();
         let recu = serveur.join().unwrap().to_lowercase();
@@ -322,7 +367,7 @@ mod tests {
         secret_definir("test-envoi".into(), String::new()).unwrap();
         assert!(!secret_existe("test-envoi".into()));
         // Secret absent : refus net, sans requête.
-        let r = Requete { methode: "GET".into(), url: "http://127.0.0.1:1/{{secret:test-envoi}}".into(), entetes: vec![], corps: None, delai_s: None };
+        let r = Requete { methode: "GET".into(), url: "http://127.0.0.1:1/{{secret:test-envoi}}".into(), entetes: vec![], corps: None, delai_s: None, taille_max: None };
         let erreur = tauri::async_runtime::block_on(http_requete(r)).err().unwrap();
         assert!(erreur.contains("non renseigné"), "{erreur}");
     }
@@ -387,6 +432,35 @@ mod tests {
         assert!(recu.contains("RCPT TO:<moi@example.org>") && recu.contains("RCPT TO:<autre@example.org>"), "{recu}");
         assert!(recu.contains("Subject: Alerte : =?utf-8?b?w6k=?= BTC"), "{recu}"); // le « é » du sujet est encodé
         assert!(recu.contains("multipart/alternative") && recu.contains("text/plain") && recu.contains("text/html"), "{recu}");
+    }
+
+    /// Sonde réseau (ignorée par défaut) : cargo test reseau_openrouter -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn reseau_openrouter() {
+        let r = Requete { methode: "GET".into(), url: "https://openrouter.ai/api/v1/models".into(), entetes: vec![], corps: None, delai_s: Some(20), taille_max: Some(4_000_000) };
+        match tauri::async_runtime::block_on(http_requete(r)) {
+            Ok(rep) => println!("OK statut={} taille={}", rep.statut, rep.corps.len()),
+            Err(e) => println!("ERREUR: {e}"),
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn reseau_openrouter_post() {
+        let r = Requete {
+            methode: "POST".into(),
+            url: "https://openrouter.ai/api/v1/chat/completions".into(),
+            entetes: vec![("Content-Type".into(), "application/json".into()), ("Authorization".into(), "Bearer sk-or-v1-faux
+".into()), ("HTTP-Referer".into(), "https://github.com/nestyxx/hune".into()), ("X-Title".into(), "Hune".into())],
+            corps: Some("{\"model\":\"openrouter/auto\",\"max_tokens\":30,\"messages\":[{\"role\":\"user\",\"content\":\"salut\"}]}".into()),
+            delai_s: Some(90),
+            taille_max: None,
+        };
+        match tauri::async_runtime::block_on(http_requete(r)) {
+            Ok(rep) => println!("OK statut={} corps={}", rep.statut, &rep.corps[..rep.corps.len().min(200)]),
+            Err(e) => println!("ERREUR: {e}"),
+        }
     }
 
     #[test]

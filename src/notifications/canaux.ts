@@ -76,6 +76,7 @@ export interface RequeteHttp {
   entetes: [string, string][];
   corps?: string;
   delai_s?: number;
+  taille_max?: number;
 }
 
 const JSON_ENTETE: [string, string] = ["Content-Type", "application/json"];

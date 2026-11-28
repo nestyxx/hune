@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { CANAUX, diffuser, manque, messageErreur, nomCanal, canauxAbonnes } from "./canaux";
 import type { CanalId, ConfigNotifications, Evenement } from "./config";
-import { interroger, MODELES_SUGGERES } from "./ia";
+import { interroger } from "./ia";
+import { chargerModeles, detailModele, filtrerModeles, modelesProches, type ModeleIA } from "./modeles-ia";
 import { messageTest } from "./messages";
 import type { EntreesRecap } from "./recap-donnees";
 import { preparerRecap } from "./recap-envoi";
@@ -124,6 +125,79 @@ function CarteCanal({ id, config, surChangement, enfants }: { id: CanalId; confi
   );
 }
 
+/** Champ du modèle avec le catalogue d'OpenRouter : recherche par nom ou identifiant, filtre « gratuits », un clic pour choisir. */
+function ChoixModele({ valeur, surChoix }: { valeur: string; surChoix: (id: string) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [liste, setListe] = useState<ModeleIA[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [recherche, setRecherche] = useState("");
+  const [gratuits, setGratuits] = useState(false);
+
+  const charger = (forcer = false) => {
+    setErreur(null);
+    if (forcer) setListe(null);
+    chargerModeles(forcer).then(setListe).catch((e) => setErreur(messageErreur(e)));
+  };
+  useEffect(() => {
+    if (ouvert && !liste && !erreur) charger();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ouvert]);
+
+  const trouves = liste ? filtrerModeles(liste, recherche, gratuits) : [];
+  const connu = liste?.find((m) => m.id === valeur.trim());
+  return (
+    <div className="block text-sm md:col-span-2">
+      <span className="mb-1 block text-xs text-doux">Modèle</span>
+      <div className="flex gap-2">
+        <input className="champ min-w-0 flex-1" value={valeur} onChange={(e) => surChoix(e.target.value)} spellCheck={false} />
+        <button className={`bouton ${ouvert ? "bouton-actif" : ""}`} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
+          Parcourir…
+        </button>
+      </div>
+      {connu && <span className="mt-1 block text-xs text-hausse">{connu.nom} · {detailModele(connu)}</span>}
+      {!connu && !ouvert && <span className="mt-1 block text-xs text-doux">« openrouter/auto » choisit un modèle selon la question. « Parcourir » liste tous les modèles disponibles.</span>}
+      {ouvert && (
+        <div className="mt-2 rounded-xl border border-ligne">
+          <div className="flex flex-wrap items-center gap-3 border-b border-ligne p-2">
+            <input autoFocus className="champ min-w-0 flex-1" placeholder="Rechercher : claude, gemini, glm, llama, flash…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs">
+              <input type="checkbox" checked={gratuits} onChange={(e) => setGratuits(e.target.checked)} />
+              Gratuits seulement
+            </label>
+            <button className="bouton !py-0.5 text-xs" onClick={() => charger(true)}>
+              Actualiser
+            </button>
+          </div>
+          <div className="max-h-72 overflow-auto">
+            {!liste && !erreur && <div className="p-3 text-xs text-doux">Chargement du catalogue…</div>}
+            {erreur && <div className="p-3 text-xs text-baisse">Catalogue indisponible : {erreur}</div>}
+            {liste && !trouves.length && <div className="p-3 text-xs text-doux">Aucun modèle ne correspond.</div>}
+            {trouves.slice(0, 100).map((m) => (
+              <button
+                key={m.id}
+                className={`block w-full border-0 border-b border-ligne bg-transparent px-3 py-1.5 text-left last:border-b-0 hover:bg-fond ${m.id === valeur.trim() ? "!bg-accent-doux" : ""}`}
+                onClick={() => {
+                  surChoix(m.id);
+                  setOuvert(false);
+                }}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-semibold">{m.nom}</span>
+                  {m.gratuit && <span className="shrink-0 rounded-full border border-hausse/50 px-1.5 text-[10px] text-hausse">gratuit</span>}
+                </span>
+                <span className="block truncate font-mono text-[11px] text-doux">{m.id}</span>
+                <span className="block text-[11px] text-doux">{detailModele(m)}</span>
+              </button>
+            ))}
+            {liste && trouves.length > 100 && <div className="p-2 text-center text-xs text-doux">{trouves.length - 100} autres : précisez la recherche.</div>}
+          </div>
+          {liste && <div className="border-t border-ligne px-3 py-1 text-[11px] text-doux">{liste.length} modèles de texte · prix par million de jetons · catalogue public d'OpenRouter</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Réglages › notifications à distance, récap quotidien et IA. */
 export function SectionNotifications({ config, surChangement, lireEntrees }: Props) {
   const maj = <K extends keyof ConfigNotifications>(cle: K, patch: Partial<ConfigNotifications[K]>) => surChangement({ ...config, [cle]: { ...config[cle], ...patch } });
@@ -156,7 +230,14 @@ export function SectionNotifications({ config, surChangement, lireEntrees }: Pro
     setIaEnCours(true);
     setIaTest(null);
     try {
-      const r = await interroger(config.ia.modele, "Tu réponds en une courte phrase.", "Dis simplement « Hune est prêt. »", 30);
+      // Un identifiant inconnu d'OpenRouter est la cause la plus courante d'un échec : on le vérifie d'abord, avec des suggestions.
+      const catalogue = await chargerModeles().catch(() => null);
+      const id = config.ia.modele.trim();
+      if (catalogue && id !== "openrouter/auto" && !catalogue.some((m) => m.id === id)) {
+        const proches = modelesProches(catalogue, id);
+        throw new Error(`Le modèle « ${id} » n'existe pas sur OpenRouter.${proches.length ? ` Vouliez-vous dire : ${proches.map((m) => m.id).join(", ")} ?` : " Utilisez « Parcourir… » pour choisir dans le catalogue."}`);
+      }
+      const r = await interroger(config.ia.modele, "Tu réponds en une courte phrase.", "Dis simplement « Hune est prêt. »", 80);
       setIaTest({ ok: true, texte: `Réponse du modèle : ${r}` });
     } catch (e) {
       setIaTest({ ok: false, texte: messageErreur(e) });
@@ -349,16 +430,7 @@ export function SectionNotifications({ config, surChangement, lireEntrees }: Pro
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <ChampSecret nom={SECRETS.openrouter} libelle="Clé d'API OpenRouter" placeholder="sk-or-v1-…" />
-          <label className="block text-sm">
-            <span className="mb-1 block text-xs text-doux">Modèle</span>
-            <input className="champ w-full" list="modeles-ia" value={config.ia.modele} onChange={(e) => maj("ia", { modele: e.target.value })} spellCheck={false} />
-            <datalist id="modeles-ia">
-              {MODELES_SUGGERES.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-            <span className="mt-1 block text-xs text-doux">« openrouter/auto » choisit un modèle selon la question. Les identifiants complets sont listés sur openrouter.ai/models.</span>
-          </label>
+          <ChoixModele valeur={config.ia.modele} surChoix={(id) => maj("ia", { modele: id })} />
         </div>
         <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1" checked={config.ia.inclurePortefeuille} onChange={(e) => maj("ia", { inclurePortefeuille: e.target.checked })} />
