@@ -369,3 +369,52 @@ th {
 .bouton-icone {
   gap: 0;
 }
+
+/*
+ * Coins arrondis de l'en-tête collant du portefeuille. Les lignes défilent sous l'en-tête : le coin arrondi laisserait voir leurs traits.
+ * Le pseudo-élément peint donc, hors du quart de cercle, la couleur de la carte, et trace l'arc du contour.
+ */
+.coin-g,
+.coin-d {
+  position: sticky;
+}
+.coin-g::before,
+.coin-d::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+}
+.coin-g::before {
+  left: -1px;
+  background: radial-gradient(circle at 100% 100%, transparent 15px, var(--color-ligne) 15px 16px, var(--color-carte) 16px);
+}
+.coin-d::before {
+  right: -1px;
+  background: radial-gradient(circle at 0 100%, transparent 15px, var(--color-ligne) 15px 16px, var(--color-carte) 16px);
+}
+
+/* Coins du bas du tableau du portefeuille : même principe que l'en-tête (coin-g / coin-d), sur la dernière ligne. */
+.corps-coins > tr:last-child > td:first-child,
+.corps-coins > tr:last-child > td:last-child {
+  position: relative;
+}
+.corps-coins > tr:last-child > td:first-child::before,
+.corps-coins > tr:last-child > td:last-child::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+}
+.corps-coins > tr:last-child > td:first-child::before {
+  left: -1px;
+  background: radial-gradient(circle at 100% 0, transparent 15px, var(--color-ligne) 15px 16px, var(--color-carte) 16px);
+}
+.corps-coins > tr:last-child > td:last-child::after {
+  right: -1px;
+  background: radial-gradient(circle at 0 0, transparent 15px, var(--color-ligne) 15px 16px, var(--color-carte) 16px);
+}

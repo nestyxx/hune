@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.11] - 2026-11-29
+
+### Corrigé
+- Portefeuille : une fine barre verticale apparaissait au coin supérieur gauche de l'en-tête du tableau quand on fait défiler. Les lignes qui passaient sous le coin arrondi de l'en-tête collant laissaient voir leur trait. Le coin est maintenant opaque et son contour est tracé en arc, en haut comme en bas du tableau.
+
 ## [0.26.10] - 2026-11-29
 
 ### Modifié

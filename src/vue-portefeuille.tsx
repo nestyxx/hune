@@ -701,11 +701,11 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
         )
       ) : (
         // Pas de conteneur à défilement horizontal ici : il retiendrait les en-têtes collants (ils se calent sur la page, sous la barre de filtres).
-        <div className="rounded-2xl border border-ligne max-[699px]:[&_td]:px-1 max-[699px]:[&_th]:px-1">
+        <div className="rounded-2xl max-[699px]:[&_td]:px-1 max-[699px]:[&_th]:px-1">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
-              <tr className="[&>th:first-child]:rounded-tl-[15px] [&>th:last-child]:rounded-tr-[15px]">
-                {entete("symbole", "Actif", false)}
+              <tr className="[&>th:first-child]:border-l [&>th:last-child]:border-r [&>th]:border-ligne">
+                {entete("symbole", "Actif", false, "coin-g")}
                 <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[699px]:hidden`}>Quantité</th>
                 <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[999px]:hidden`}>PAMP</th>
                 <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[699px]:hidden`}>Prix</th>
@@ -714,9 +714,11 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
                 {entete("pnlEur", `P&L ${symbole}`, true, "max-[1199px]:hidden")}
                 {entete("poids", "Poids", true, "max-[1199px]:hidden")}
                 {entete("versObjectifPct", "Objectif (TP) · Stop", true, "max-[799px]:hidden")}
+                {/* Colonne vide : porte le trait de droite, quelles que soient les colonnes masquées. */}
+                <th className={`${ENTETE_COLLANT} coin-d w-0 !p-0`} />
               </tr>
             </thead>
-            <tbody className="[&>tr:last-child>td]:border-b-0 [&>tr>td]:border-b [&>tr>td]:border-ligne">
+            <tbody className="corps-coins [&>tr>td]:border-b [&>tr>td]:border-ligne [&>tr>td:first-child]:border-l [&>tr>td:last-child]:border-r">
               {affichees.map((l) => (
                 <LigneTableau key={l.cle} taux={taux} l={l} m={m} ouverte={ouverte === l.cle} surBascule={() => setOuverte(ouverte === l.cle ? null : l.cle)} surOuvrir={() => surOuvrir(l.cle)} majLot={majLot} suppr={(id) => surPositions((p) => p.filter((x) => x.id !== id))} ajouterLot={() => surPositions((p) => [...p, { id: crypto.randomUUID(), cle: l.cle, quantite: 0 }])} />
               ))}
@@ -818,10 +820,11 @@ function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, supp
             </div>
           )}
         </td>
+        <td className="w-0 !p-0" />
       </tr>
       {ouverte && (
         <tr className="border-b border-ligne bg-fond">
-          <td colSpan={9} className="px-4 py-2">
+          <td colSpan={10} className="px-4 py-2">
             <div className="space-y-1">
               {l.lots.map((lot) => (
                 <div key={lot.id} className="flex flex-wrap items-center gap-2 text-xs">
