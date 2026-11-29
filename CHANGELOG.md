@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.13] - 2026-11-29
+
+### Modifié
+- Captures du README : stops de démonstration abaissés (ETH, SOL, LVMH) pour qu'aucun ne soit affiché « franchi » ; captures régénérées.
+
 ## [0.26.12] - 2026-11-29
 
 ### Modifié
