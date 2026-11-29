@@ -736,7 +736,8 @@ export default function App() {
                 <PanneauAlertes
                   actifs={actifs}
                   actifParDefaut={selection}
-                  categorieDe={(x) => categorieDe(x, categories)}
+                  // L'actif enregistré dans une alerte est une copie sans catégorie : on retrouve l'actif de la liste.
+                  categorieDe={(x) => categorieDe(actifs.find((y) => cleActif(y) === cleActif(x)) ?? x, categories)}
                   ordreCategories={categories}
                   prixDe={(cle) => cotations[cle]?.prix}
                   alertes={alertes}

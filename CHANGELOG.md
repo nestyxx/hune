@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.9] - 2026-11-29
+
+### Corrigé
+- Alertes « par catégorie » : les alertes d'actifs pourtant classés (actions, ETF, forex…) apparaissaient sous « Non classé », car l'alerte conserve une copie de l'actif sans sa catégorie. La catégorie est maintenant lue sur l'actif de la liste.
+
 ## [0.26.8] - 2026-11-28
 
 ### Corrigé
