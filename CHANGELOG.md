@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.12] - 2026-11-29
+
+### Modifié
+- README : nouvelle capture du tableau des positions (barre de progression vers l'objectif et le stop), en clair et en sombre ; captures régénérées.
+
 ## [0.26.11] - 2026-11-29
 
 ### Corrigé

@@ -132,6 +132,15 @@ Saisissez vos lots (quantité, prix d'achat moyen, objectif, stop loss, platefor
   </picture>
 </p>
 
+Le tableau des positions montre, pour chaque ligne, la valeur, le P&L et le poids, et **une barre de progression vers l'objectif (TP)** : elle se remplit à mesure que le cours s'en approche, avec l'écart en pourcentage, le niveau du stop et ce que vaudrait la position si l'un ou l'autre était atteint. Cliquez sur une ligne pour modifier ses lots.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/captures/positions-sombre.png">
+    <img alt="Tableau des positions avec barre de progression vers l'objectif et le stop" src="docs/captures/positions-clair.png" width="900">
+  </picture>
+</p>
+
 ## Marché
 
 Une **carte thermique** de votre watchlist par catégorie (cryptos, forex, actions, ETF, indices), les plus fortes hausses et baisses, l'indice crypto *Fear & Greed*, et la **capitalisation du marché crypto** (dominance du Bitcoin, total, TOTAL2, TOTAL3, variation sur 24 h). Un badge sur une tuile signale des actualités récentes. Le bouton **Analyser le marché** demande à l'IA (facultative) un résumé de l'ambiance du moment.

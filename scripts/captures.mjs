@@ -140,6 +140,10 @@ async function main() {
       await page(`touche('f'); await sleep(10000);`);
       await capturer(`portefeuille-${theme}`);
 
+      // Tableau des positions : filtres collés en haut, en-tête coloré, barre de progression vers l'objectif (TP) et le stop.
+      await page(`const sc=document.querySelector('.apparait.overflow-auto'); const t=document.querySelector('table.border-separate'); sc.scrollTop += t.getBoundingClientRect().top - sc.getBoundingClientRect().top - 120; await sleep(800);`);
+      await capturer(`positions-${theme}`);
+
       await page(`touche('m'); await sleep(5000); touche('Shift'); await sleep(300); /* ferme l'info-bulle restée sous le pointeur après le décalage de la mise en page */`);
       await capturer(`marche-${theme}`);
 
