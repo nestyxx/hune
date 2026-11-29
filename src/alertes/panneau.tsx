@@ -199,8 +199,11 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
         }
         break;
     }
-    formulaire.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  // Le formulaire n'existe qu'une fois la modification demandée : on le montre après son affichage.
+  useEffect(() => {
+    if (edition) formulaire.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [edition]);
 
   // Modification demandée depuis le graphique (double-clic sur une alerte, clic droit) : le formulaire s'ouvre sur cette alerte.
   useEffect(() => {
@@ -289,6 +292,114 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
     </Liste>
   );
 
+  /** La modification se fait dans la liste, à la place de la ligne, tant que cette ligne est visible (sinon, en haut). */
+  const enLigne = !!edition && groupes.some((g) => !(avecEntete(g) && repliees.includes(g.cle)) && g.alertes.some((a) => a.id === edition));
+
+  /** Formulaire de création, ou de modification : affiché en haut, ou à la place de la ligne de l'alerte modifiée. */
+  const formulaireJsx = (
+    <section ref={formulaire} className={enLigne ? "rounded-xl border border-accent bg-carte p-4" : `mb-5 mt-5 rounded-2xl border bg-carte p-5 ${edition ? "border-accent" : "border-ligne"}`}>
+    <h2 className="m-0 mb-3 text-base font-semibold">{edition ? "Modifier l'alerte" : "Nouvelle alerte"}</h2>
+    {actifs.length === 0 ? (
+      <p className="m-0 text-doux">Ajoutez d'abord un actif à la liste pour créer une alerte.</p>
+    ) : (
+      <div className="flex flex-wrap items-end gap-3">
+        <Liste titre="Actif">
+          <select className="champ max-w-48" value={cleEffective} onChange={(e) => setCle(e.target.value)}>
+            {actifs.map((a) => (
+              <option key={cleActif(a)} value={cleActif(a)}>
+                {a.symbole} — {a.nom.slice(0, 24)}
+              </option>
+            ))}
+          </select>
+        </Liste>
+        <Liste titre="Condition">
+          <select className="champ" value={type} onChange={(e) => setType(e.target.value as TypeFormulaire)}>
+            {(Object.keys(LIBELLE_TYPE) as TypeFormulaire[]).map((t) => (
+              <option key={t} value={t}>
+                {LIBELLE_TYPE[t]}
+              </option>
+            ))}
+          </select>
+        </Liste>
+
+        {type === "variation" && (
+          <>
+            <Liste titre="Sens">
+              <select className="champ" value={sensVar} onChange={(e) => setSensVar(e.target.value as "hausse" | "baisse")}>
+                <option value="hausse">Hausse d'au moins</option>
+                <option value="baisse">Baisse d'au moins</option>
+              </select>
+            </Liste>
+            <Liste titre="Sur">
+              <select className="champ" value={periode} onChange={(e) => setPeriode(e.target.value as PeriodeVariation)}>
+                {Object.keys(PERIODES_VARIATION).map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </Liste>
+            {champNombre("Variation (%)", valeur, setValeur)}
+          </>
+        )}
+        {(type === "prix" || type === "rsi") && (
+          <>
+            <Liste titre="Sens">
+              <select className="champ" value={sensPrix} onChange={(e) => setSensPrix(e.target.value as "au-dessus" | "en-dessous")}>
+                <option value="au-dessus">Au-dessus de</option>
+                <option value="en-dessous">En-dessous de</option>
+              </select>
+            </Liste>
+            {type === "rsi" && choixIntervalle}
+            {champNombre(type === "rsi" ? "Seuil RSI (0–100)" : "Seuil de prix", valeur, setValeur)}
+          </>
+        )}
+        {type === "franchissement" && (
+          <>
+            <Liste titre="Le cours passe">
+              <select className="champ" value={sensPrix} onChange={(e) => setSensPrix(e.target.value as "au-dessus" | "en-dessous")}>
+                <option value="au-dessus">au-dessus de</option>
+                <option value="en-dessous">en-dessous de</option>
+              </select>
+            </Liste>
+            {choixMoyenne}
+            {champNombre("Période", periodeMoy, setPeriodeMoy, "w-20")}
+            {choixIntervalle}
+          </>
+        )}
+        {(type === "macd" || type === "moyennes") && (
+          <>
+            <Liste titre="Sens du croisement">
+              <select className="champ" value={sensCroi} onChange={(e) => setSensCroi(e.target.value as SensCroisement)}>
+                <option value="haussier">Haussier (par le haut)</option>
+                <option value="baissier">Baissier (par le bas)</option>
+              </select>
+            </Liste>
+            {type === "moyennes" && (
+              <>
+                {choixMoyenne}
+                {champNombre("Rapide", rapide, setRapide, "w-20")}
+                {champNombre("Lente", lente, setLente, "w-20")}
+              </>
+            )}
+            {choixIntervalle}
+          </>
+        )}
+
+        <button className="bouton bouton-actif" onClick={creer}>
+          {edition ? "Enregistrer" : "Créer l'alerte"}
+        </button>
+        <button className="bouton" onClick={annulerEdition}>
+          Annuler
+        </button>
+      </div>
+    )}
+    {(type === "franchissement" || type === "macd" || type === "moyennes") && (
+      <p className="m-0 mt-2 text-xs text-doux">Ces alertes ne regardent que les bougies clôturées et ignorent tout croisement antérieur à leur création.</p>
+    )}
+    {message && <p className="m-0 mt-2 text-baisse">{message}</p>}
+
+    </section>
+  );
+
   return (
     <div className="apparait flex-1 overflow-auto p-6">
       <EnTete titre="Alertes" sousTitre={`${nbArmees} armée${nbArmees > 1 ? "s" : ""}, ${nbDeclenchees} déclenchée${nbDeclenchees > 1 ? "s" : ""} · une alerte se déclenche une seule fois, puis se réarme d'un clic.`} />
@@ -297,106 +408,8 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
           <Plus size={14} /> Nouvelle alerte
         </button>
       )}
-      <section ref={formulaire} className={`mb-5 mt-5 rounded-2xl border bg-carte p-5 ${edition ? "border-accent" : "border-ligne"} ${formOuvert || edition ? "" : "hidden"}`}>
-        <h2 className="m-0 mb-3 text-base font-semibold">{edition ? "Modifier l'alerte" : "Nouvelle alerte"}</h2>
-        {actifs.length === 0 ? (
-          <p className="m-0 text-doux">Ajoutez d'abord un actif à la liste pour créer une alerte.</p>
-        ) : (
-          <div className="flex flex-wrap items-end gap-3">
-            <Liste titre="Actif">
-              <select className="champ max-w-48" value={cleEffective} onChange={(e) => setCle(e.target.value)}>
-                {actifs.map((a) => (
-                  <option key={cleActif(a)} value={cleActif(a)}>
-                    {a.symbole} — {a.nom.slice(0, 24)}
-                  </option>
-                ))}
-              </select>
-            </Liste>
-            <Liste titre="Condition">
-              <select className="champ" value={type} onChange={(e) => setType(e.target.value as TypeFormulaire)}>
-                {(Object.keys(LIBELLE_TYPE) as TypeFormulaire[]).map((t) => (
-                  <option key={t} value={t}>
-                    {LIBELLE_TYPE[t]}
-                  </option>
-                ))}
-              </select>
-            </Liste>
+      {(formOuvert || edition) && !enLigne && formulaireJsx}
 
-            {type === "variation" && (
-              <>
-                <Liste titre="Sens">
-                  <select className="champ" value={sensVar} onChange={(e) => setSensVar(e.target.value as "hausse" | "baisse")}>
-                    <option value="hausse">Hausse d'au moins</option>
-                    <option value="baisse">Baisse d'au moins</option>
-                  </select>
-                </Liste>
-                <Liste titre="Sur">
-                  <select className="champ" value={periode} onChange={(e) => setPeriode(e.target.value as PeriodeVariation)}>
-                    {Object.keys(PERIODES_VARIATION).map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                </Liste>
-                {champNombre("Variation (%)", valeur, setValeur)}
-              </>
-            )}
-            {(type === "prix" || type === "rsi") && (
-              <>
-                <Liste titre="Sens">
-                  <select className="champ" value={sensPrix} onChange={(e) => setSensPrix(e.target.value as "au-dessus" | "en-dessous")}>
-                    <option value="au-dessus">Au-dessus de</option>
-                    <option value="en-dessous">En-dessous de</option>
-                  </select>
-                </Liste>
-                {type === "rsi" && choixIntervalle}
-                {champNombre(type === "rsi" ? "Seuil RSI (0–100)" : "Seuil de prix", valeur, setValeur)}
-              </>
-            )}
-            {type === "franchissement" && (
-              <>
-                <Liste titre="Le cours passe">
-                  <select className="champ" value={sensPrix} onChange={(e) => setSensPrix(e.target.value as "au-dessus" | "en-dessous")}>
-                    <option value="au-dessus">au-dessus de</option>
-                    <option value="en-dessous">en-dessous de</option>
-                  </select>
-                </Liste>
-                {choixMoyenne}
-                {champNombre("Période", periodeMoy, setPeriodeMoy, "w-20")}
-                {choixIntervalle}
-              </>
-            )}
-            {(type === "macd" || type === "moyennes") && (
-              <>
-                <Liste titre="Sens du croisement">
-                  <select className="champ" value={sensCroi} onChange={(e) => setSensCroi(e.target.value as SensCroisement)}>
-                    <option value="haussier">Haussier (par le haut)</option>
-                    <option value="baissier">Baissier (par le bas)</option>
-                  </select>
-                </Liste>
-                {type === "moyennes" && (
-                  <>
-                    {choixMoyenne}
-                    {champNombre("Rapide", rapide, setRapide, "w-20")}
-                    {champNombre("Lente", lente, setLente, "w-20")}
-                  </>
-                )}
-                {choixIntervalle}
-              </>
-            )}
-
-            <button className="bouton bouton-actif" onClick={creer}>
-              {edition ? "Enregistrer" : "Créer l'alerte"}
-            </button>
-            <button className="bouton" onClick={annulerEdition}>
-              Annuler
-            </button>
-          </div>
-        )}
-        {(type === "franchissement" || type === "macd" || type === "moyennes") && (
-          <p className="m-0 mt-2 text-xs text-doux">Ces alertes ne regardent que les bougies clôturées et ignorent tout croisement antérieur à leur création.</p>
-        )}
-        {message && <p className="m-0 mt-2 text-baisse">{message}</p>}
-      </section>
 
       {erreur && <p className="mb-3 rounded-xl border border-alerte/50 px-3 py-2 text-xs text-alerte">Dernière vérification incomplète : {erreur}</p>}
 
@@ -480,6 +493,12 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
                   {g.alertes.map((a) => {
                     const o = origine(a);
                     const declenchee = a.statut === "declenchee";
+                    if (enLigne && edition === a.id)
+                      return (
+                        <li key={a.id} className="border-t border-ligne p-3 first:border-t-0">
+                          {formulaireJsx}
+                        </li>
+                      );
                     return (
                       <li key={a.id} className={`group flex items-center gap-3 border-t border-ligne px-3 py-1.5 first:border-t-0 hover:bg-fond/60 ${g.cle ? "" : "first:border-t-0"}`}>
                         {(groupement !== "actif" || g.alertes.length === 1) && (

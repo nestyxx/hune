@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.26.10] - 2026-11-29
+
+### Modifié
+- Alertes : le crayon ouvre le formulaire de modification directement dans la liste, à la place de la ligne de l'alerte, au lieu de renvoyer vers le formulaire en haut de page (qui restait invisible quand on était plus bas). Si la ligne n'est pas visible (groupe replié, filtre), le formulaire s'ouvre en haut comme avant.
+
 ## [0.26.9] - 2026-11-29
 
 ### Corrigé
