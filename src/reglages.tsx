@@ -220,7 +220,7 @@ export function PanneauReglages({ reglages, surChangement, maj, synchro, notific
             <button className="bouton" onClick={() => void ouvrirLien("https://ko-fi.com/nestyx")}>
               Offrir un café ☕
             </button>
-            <span className="text-xs text-doux">Hune est gratuit, sans publicité ni compte. Un café aide à le faire vivre (lien externe, rien n'est envoyé par l'application).</span>
+            <span className="text-xs text-doux">Hune est gratuit, sans publicité ni compte. Un café aide à faire vivre mes projets libres (lien externe : l'application n'envoie rien).</span>
           </div>
         </section>
       </Groupe>

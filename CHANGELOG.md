@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.27.1] - 2026-11-30
+
+### Modifié
+- Textes de soutien reformulés : le café aide à faire vivre « mes projets libres » (README, section « Soutenir mes projets », Réglages), pas seulement Hune.
+
 ## [0.27.0] - 2026-11-30
 
 ### Ajouté
