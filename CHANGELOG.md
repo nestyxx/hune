@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.28.2] - 2026-11-30
+
+### Modifié
+- Réglages : le soutien a sa propre section « Soutenir le projet », avec trois boutons : « Offrir un café », « Dépôt GitHub » et « Signaler un problème » (ouvre un nouveau ticket sur GitHub). Liens ouverts dans le navigateur au clic seulement.
+
 ## [0.28.1] - 2026-11-30
 
 ### Corrigé

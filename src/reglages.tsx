@@ -1,3 +1,4 @@
+import { Bug, Coffee, ExternalLink, Heart } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { notifier } from "./alertes/notifier";
 import { EnTete } from "./composants";
@@ -216,12 +217,25 @@ export function PanneauReglages({ reglages, surChangement, maj, synchro, notific
           {demarrage === null && !erreur && <p className="m-0 mt-2 text-xs text-doux">Disponible uniquement dans l'application installée ou lancée avec Tauri.</p>}
           {erreur && <p className="m-0 mt-2 text-xs text-baisse">{erreur}</p>}
           <p className="m-0 mt-3 text-xs text-doux">Fermer la fenêtre ne quitte pas l'application : elle reste dans la {ZONE_ICONE} pour surveiller les alertes. Pour quitter : clic droit sur l'icône › Quitter.</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ligne pt-4">
-            <button className="bouton" onClick={() => void ouvrirLien("https://ko-fi.com/nestyx")}>
-              Offrir un café ☕
+        </section>
+
+        <section className="rounded-2xl border border-ligne bg-carte p-5">
+          <h3 className="m-0 mb-2 flex items-center gap-2 text-base font-semibold">
+            <Heart size={16} className="text-doux" /> Soutenir le projet
+          </h3>
+          <p className="m-0 mb-4 text-sm text-doux">Hune est libre, gratuit et sans publicité, développé sur le temps libre. S'il vous rend service, vous pouvez m'offrir un café : c'est facultatif, sans contrepartie, et cela m'aide à consacrer du temps aux corrections et aux nouveautés. Un ticket, une idée ou une étoile sur le dépôt aident tout autant.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button className="bouton bouton-actif" onClick={() => void ouvrirLien("https://ko-fi.com/nestyx")}>
+              <Coffee size={14} /> Offrir un café
             </button>
-            <span className="text-xs text-doux">Hune est gratuit, sans publicité ni compte. Un café aide à faire vivre mes projets libres (lien externe : l'application n'envoie rien).</span>
+            <button className="bouton" onClick={() => void ouvrirLien("https://github.com/nestyxx/hune")}>
+              <ExternalLink size={14} /> Dépôt GitHub
+            </button>
+            <button className="bouton" onClick={() => void ouvrirLien("https://github.com/nestyxx/hune/issues/new")}>
+              <Bug size={14} /> Signaler un problème
+            </button>
           </div>
+          <p className="m-0 mt-3 text-xs text-doux">Liens externes, ouverts dans le navigateur au clic : l'application n'envoie rien.</p>
         </section>
       </Groupe>
 
