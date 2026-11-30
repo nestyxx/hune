@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.28.1] - 2026-11-30
+
+### Corrigé
+- Analyse technique : le panneau passait derrière la barre d'outils du graphique (indicateurs, boutons). Il est désormais rendu à la racine de la page, donc toujours au-dessus de tout le reste.
+
 ## [0.28.0] - 2026-11-30
 
 ### Ajouté

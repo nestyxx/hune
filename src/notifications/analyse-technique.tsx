@@ -1,5 +1,6 @@
 import { Minus, ScanSearch, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Chargeur } from "../composants";
 import { fournisseur } from "../donnees";
 import { actualitesActif } from "../donnees/actualites";
@@ -171,7 +172,7 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
       <button className={`puce !py-[2px] text-xs ${ouvert ? "!border-accent !text-accent" : ""}`} aria-pressed={ouvert} title="Tendance, niveaux, signaux de retournement et scénarios d'étude pour le graphique affiché" onClick={() => { setReduit(false); setOuvert(!ouvert); }}>
         <ScanSearch size={12} /> Analyse technique
       </button>
-      {ouvert && reduit && (
+      {ouvert && reduit && createPortal(
         <div className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-full border border-ligne bg-carte px-3 py-1.5 text-xs shadow-xl">
           <ScanSearch size={13} className="text-accent" />
           <span>Analyse technique · {symboleAffiche(actif)}</span>
@@ -181,9 +182,10 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
           <button className="bouton-icone" aria-label="Fermer" onClick={() => setOuvert(false)}>
             <X size={14} />
           </button>
-        </div>
+        </div>,
+        document.body,
       )}
-      {ouvert && !reduit && (
+      {ouvert && !reduit && createPortal(
         <aside className="fixed bottom-6 right-6 top-24 z-[60]flex w-[440px] max-w-[calc(100vw-3rem)] flex-col rounded-2xl border border-ligne bg-carte shadow-2xl" role="dialog" aria-label="Analyse technique">
           <div className="flex items-start justify-between gap-3 border-b border-ligne px-4 py-3">
             <div>
@@ -369,7 +371,8 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
               </>
             )}
           </div>
-        </aside>
+        </aside>,
+        document.body,
       )}
     </>
   );
