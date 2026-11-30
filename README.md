@@ -11,6 +11,7 @@
   <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-4f7fe0"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%2F%2011-4f7fe0">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-11%2B-4f7fe0">
+  <a href="https://ko-fi.com/nestyx"><img alt="Offrir un café" src="https://img.shields.io/badge/Ko--fi-offrir%20un%20caf%C3%A9-ff5e5b?logo=kofi&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -264,6 +265,10 @@ Les boutons Actualités et Fiche n'envoient rien d'eux-mêmes : ils ouvrent une 
 ## Avertissement
 
 Hune est un outil d'information et ne fournit **aucun conseil en investissement**. Les cours peuvent être différés, incomplets ou erronés ; l'analyse technique et les réponses de l'IA sont indicatives ; le logiciel est fourni « tel quel », sans garantie (voir la [licence](LICENSE)). Vérifiez toujours vos décisions auprès de votre courtier. Hune n'est affilié ni à Binance, ni à Yahoo, ni à TradingView, ni à OpenRouter ; ces noms appartiennent à leurs propriétaires. Les captures utilisent un portefeuille **fictif**.
+
+## Soutenir le projet
+
+Hune est **gratuit et le restera** : pas de publicité, pas de compte, pas de version payante. Si l'application vous est utile et que vous avez envie de m'encourager, vous pouvez [m'offrir un café sur Ko-fi](https://ko-fi.com/nestyx) : c'est libre, sans contrepartie, et cela m'aide à consacrer du temps aux corrections et aux nouveautés. Un ticket, une idée ou une étoile sur le dépôt aident tout autant. Merci !
 
 ## Contribuer
 

@@ -39,6 +39,9 @@
           "url": "https://www.coingecko.com/*"
         },
         {
+          "url": "https://ko-fi.com/*"
+        },
+        {
           "url": "https://fr.finance.yahoo.com/*"
         },
         {

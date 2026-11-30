@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.27.0] - 2026-11-30
+
+### Ajouté
+- Soutien facultatif : bouton « Offrir un café » dans Réglages › Général › Application (ouvre la page Ko-fi dans le navigateur, seulement au clic ; aucune requête n'est faite par l'application), badge et section « Soutenir le projet » dans le README, et bouton « Sponsor » sur la page du dépôt (`.github/FUNDING.yml`).
+
 ## [0.26.13] - 2026-11-29
 
 ### Modifié

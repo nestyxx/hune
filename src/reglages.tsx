@@ -13,6 +13,7 @@ import { SectionCanaux, SectionIA, SectionRecap } from "./notifications/section-
 import type { ConfigNotifications } from "./notifications/config";
 import type { EntreesRecap } from "./notifications/recap-donnees";
 import type { useSynchro } from "./sync/use-synchro";
+import { ouvrirLien } from "./ouvrir-lien";
 import { definirLogosActions, useLogosActions } from "./icone-actif";
 import { ACTUS_CRYPTO, ACTUS_TITRE, definirPreferencesLiens, FICHE_CRYPTO, FICHE_TITRE, usePreferencesLiens } from "./liens";
 import { listerCopies, type CopieAuto } from "./restauration";
@@ -215,6 +216,12 @@ export function PanneauReglages({ reglages, surChangement, maj, synchro, notific
           {demarrage === null && !erreur && <p className="m-0 mt-2 text-xs text-doux">Disponible uniquement dans l'application installée ou lancée avec Tauri.</p>}
           {erreur && <p className="m-0 mt-2 text-xs text-baisse">{erreur}</p>}
           <p className="m-0 mt-3 text-xs text-doux">Fermer la fenêtre ne quitte pas l'application : elle reste dans la {ZONE_ICONE} pour surveiller les alertes. Pour quitter : clic droit sur l'icône › Quitter.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ligne pt-4">
+            <button className="bouton" onClick={() => void ouvrirLien("https://ko-fi.com/nestyx")}>
+              Offrir un café ☕
+            </button>
+            <span className="text-xs text-doux">Hune est gratuit, sans publicité ni compte. Un café aide à le faire vivre (lien externe, rien n'est envoyé par l'application).</span>
+          </div>
         </section>
       </Groupe>
 
