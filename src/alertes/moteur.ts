@@ -24,6 +24,8 @@ export interface Alerte {
   id: string;
   actif: Actif;
   condition: Condition;
+  /** Nom donné par l'utilisateur (« achat possible »…) : affiché dans la liste, sur le graphique et dans les notifications. */
+  nom?: string;
   statut: "armee" | "declenchee";
   creeeLe: number;
   declencheeLe?: number;

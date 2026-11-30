@@ -67,7 +67,7 @@ export async function rassemblerDonnees(e: EntreesRecap, maintenant = new Date()
     };
     for (const l of lignes) {
       if (l.versObjectifPct != null && l.versObjectifPct >= 0 && l.versObjectifPct <= seuilNiveau) niveaux.push({ symbole: nom(l), type: "TP", distancePct: l.versObjectifPct });
-      if (l.versStopPct != null && l.versStopPct <= 0 && l.versStopPct >= -seuilNiveau) niveaux.push({ symbole: nom(l), type: "Stop", distancePct: l.versStopPct });
+      if (l.versStopPct != null && l.versStopPct <= 0 && l.versStopPct >= -seuilNiveau) niveaux.push({ symbole: nom(l), type: "SL", distancePct: l.versStopPct });
     }
     niveaux.sort((a, b) => Math.abs(a.distancePct) - Math.abs(b.distancePct));
   }

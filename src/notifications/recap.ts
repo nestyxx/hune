@@ -29,7 +29,7 @@ export interface DonneesRecap {
   capitalisation: { totalMdUsd: number; dominanceBtc: number; variation24h: number | null } | null;
   alertes: { declenchees: { symbole: string; libelle: string; quandMs: number }[]; armees: number };
   /** Objectifs et stops à moins de 5 % du cours. */
-  niveaux: { symbole: string; type: "TP" | "Stop"; distancePct: number }[];
+  niveaux: { symbole: string; type: "TP" | "SL"; distancePct: number }[];
   commentaireIa?: string;
 }
 
@@ -116,7 +116,7 @@ function sections(d: DonneesRecap, m: (eur: number | null) => string): Section[]
     if (a.declenchees.length > 6) al.push(`• … et ${a.declenchees.length - 6} autre${a.declenchees.length - 6 > 1 ? "s" : ""}`);
   } else al.push("Aucune alerte déclenchée depuis le dernier récap.");
   al.push(`${a.armees} alerte${a.armees > 1 ? "s" : ""} armée${a.armees > 1 ? "s" : ""}.`);
-  for (const n of d.niveaux.slice(0, 5)) al.push(`${n.type === "TP" ? "Objectif" : "Stop"} proche : ${n.symbole} à ${Math.abs(n.distancePct).toFixed(1).replace(".", ",")} %`);
+  for (const n of d.niveaux.slice(0, 5)) al.push(`${n.type === "TP" ? "Objectif" : "SL"} proche : ${n.symbole} à ${Math.abs(n.distancePct).toFixed(1).replace(".", ",")} %`);
   s.push({ titre: "Alertes", lignes: al });
 
   if (d.commentaireIa) s.push({ titre: "Commentaire IA (indicatif, pas un conseil)", lignes: d.commentaireIa.split(/\n+/).filter(Boolean), libre: true });

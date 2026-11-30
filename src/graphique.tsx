@@ -469,7 +469,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       const c = a.condition;
       const armee = a.statut === "armee";
       const style = { color: armee ? p.alerte : p.texte, lineWidth: 1 as const, lineStyle: armee ? LineStyle.Dashed : LineStyle.Dotted, axisLabelVisible: true };
-      const marque = armee ? "" : "✓";
+      const marque = `${armee ? "" : "✓ "}${a.nom ?? ""}`.trim();
       if (c.type === "prix") {
         // Pendant un glissement, la ligne reste là où la souris l'a posée même si un nouveau prix déclenche un redessin.
         const prix = glissement.current?.id === a.id ? glissement.current.prix : c.seuil;
@@ -502,7 +502,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       };
       if (niv.pamp != null) niveau(niv.pamp, "PAMP", p.accent, LineStyle.LargeDashed);
       if (niv.objectif != null) niveau(niv.objectif, "TP", p.hausse, LineStyle.LargeDashed, "objectif");
-      if (niv.stop != null) niveau(niv.stop, "Stop", p.baisse, LineStyle.LargeDashed, "stop");
+      if (niv.stop != null) niveau(niv.stop, "SL", p.baisse, LineStyle.LargeDashed, "stop");
       for (const a of niv.achats) niveau(a.prix, a.plateforme ? `Achat · ${a.plateforme}` : "Achat", p.texte, LineStyle.Dotted);
       // Chaque transaction est posée sur la bougie qui la contient (la dernière bougie ouverte avant l'instant de l'ordre).
       for (const m of niv.mouvements) {

@@ -65,7 +65,7 @@ type TriAlertes = "recentes" | "actif" | "distance";
 const LIBELLE_GROUPEMENT: Record<Groupement, string> = { actif: "Par actif", categorie: "Par catégorie", etat: "Par état", aucun: "Sans groupe" };
 
 /** D'où vient l'alerte : saisie à la main, ou créée automatiquement par l'objectif (TP) ou le stop loss d'un lot du portefeuille. */
-const origine = (a: Alerte) => (a.tpLot ? { texte: "TP", aide: "Créée par l'objectif (TP) d'une position du portefeuille" } : a.slLot ? { texte: "Stop", aide: "Créée par le stop loss d'une position du portefeuille" } : null);
+const origine = (a: Alerte) => (a.tpLot ? { texte: "TP", aide: "Créée par l'objectif (TP) d'une position du portefeuille" } : a.slLot ? { texte: "SL", aide: "Créée par le stop loss d'une position du portefeuille" } : null);
 
 /** Texte de la valeur mesurée au déclenchement, selon le type d'alerte. */
 function texteValeur(a: Alerte): string {
@@ -83,6 +83,7 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
   const [sensPrix, setSensPrix] = useState<"au-dessus" | "en-dessous">("au-dessus");
   const [sensVar, setSensVar] = useState<"hausse" | "baisse">("hausse");
   const [sensCroi, setSensCroi] = useState<SensCroisement>("haussier");
+  const [nom, setNom] = useState("");
   const [valeur, setValeur] = useState("");
   const [periode, setPeriode] = useState<PeriodeVariation>("24h");
   const [intervalle, setIntervalle] = useState<Intervalle>("1h");
@@ -146,12 +147,13 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
       }
     }
     // Une alerte modifiée est réarmée : l'ancien déclenchement ne vaut plus pour la nouvelle condition.
-    const alerte: Alerte = { id: edition ?? crypto.randomUUID(), actif, condition, statut: "armee", creeeLe: Date.now() };
+    const alerte: Alerte = { id: edition ?? crypto.randomUUID(), actif, condition, statut: "armee", creeeLe: Date.now(), ...(nom.trim() ? { nom: nom.trim().slice(0, 40) } : {}) };
     if (edition) surModification(alerte);
     else surCreation(alerte);
     setEdition(null);
     setFormOuvert(false);
     setValeur("");
+    setNom("");
     setMessage(null);
   };
 
@@ -161,6 +163,7 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
     setEdition(a.id);
     setFormOuvert(true);
     setCle(cleActif(a.actif));
+    setNom(a.nom ?? "");
     setMessage(null);
     switch (c.type) {
       case "prix":
@@ -218,6 +221,7 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
     setEdition(null);
     setFormOuvert(false);
     setValeur("");
+    setNom("");
     setMessage(null);
   };
 
@@ -231,7 +235,7 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
   /** Alertes affichées (filtre d'état et recherche), les déclenchées d'abord puis selon le tri choisi. */
   const visibles = (() => {
     const q = recherche.trim().toLowerCase();
-    const liste = alertes.filter((a) => (filtre === "toutes" || (filtre === "armees") === (a.statut === "armee")) && (!q || `${a.actif.symbole} ${nomAffiche(a.actif)} ${decrire(a.condition)}`.toLowerCase().includes(q)));
+    const liste = alertes.filter((a) => (filtre === "toutes" || (filtre === "armees") === (a.statut === "armee")) && (!q || `${a.actif.symbole} ${nomAffiche(a.actif)} ${a.nom ?? ""} ${decrire(a.condition)}`.toLowerCase().includes(q)));
     return liste.sort(
       (a, b) => Number(b.statut === "declenchee") - Number(a.statut === "declenchee") || (tri === "actif"
         ? symboleAffiche(a.actif).localeCompare(symboleAffiche(b.actif), "fr") || b.creeeLe - a.creeeLe
@@ -384,6 +388,9 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
           </>
         )}
 
+        <Liste titre="Nom (facultatif)">
+          <input className="champ w-44" maxLength={40} placeholder="ex. Achat possible" value={nom} onChange={(e) => setNom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && creer()} title="Affiché dans la liste, sur le graphique et dans les notifications" />
+        </Liste>
         <button className="bouton bouton-actif" onClick={creer}>
           {edition ? "Enregistrer" : "Créer l'alerte"}
         </button>
@@ -510,7 +517,7 @@ export function PanneauAlertes({ actifs, actifParDefaut, categorieDe, ordreCateg
                         )}
                         <span className={`h-2 w-2 shrink-0 rounded-full ${declenchee ? "bg-alerte" : "bg-hausse"}`} title={declenchee ? "Déclenchée" : "Armée"} />
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm">{decrire(a.condition)}</div>
+                          <div className="truncate text-sm">{a.nom && <span className="mr-1.5 font-semibold">{a.nom}</span>}<span className={a.nom ? "text-doux" : ""}>{decrire(a.condition)}</span></div>
                           <div className="truncate text-xs text-doux">{declenchee ? `Déclenchée le ${new Date(a.declencheeLe!).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · valeur ${texteValeur(a)}` : `Armée depuis le ${new Date(a.creeeLe).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}${ecart(a) != null ? ` · à ${Math.abs(ecart(a)! * 100).toFixed(Math.abs(ecart(a)!) < 0.1 ? 1 : 0).replace(".", ",")} % du prix actuel` : ""}`}</div>
                         </div>
                         {o && (

@@ -191,6 +191,11 @@ describe("envoi", () => {
 describe("messages d'alerte", () => {
   const actif = { source: "binance" as const, symbole: "BTCUSDT", nom: "Bitcoin" };
   const condition = { type: "prix" as const, sens: "au-dessus" as const, seuil: 70000 };
+  it("reprend le nom donné à l'alerte", () => {
+    const n = messageAlerte({ actif, condition, nom: "Achat possible" }, "70 100");
+    expect(n.titre).toBe("Alerte « Achat possible » : BTCUSDT");
+    expect(n.court).toContain("« Achat possible »");
+  });
   it("distingue alerte, objectif et stop", () => {
     const a = messageAlerte({ actif, condition }, "70 100");
     expect(a).toMatchObject({ evenement: "alertes", titre: "Alerte : BTCUSDT" });

@@ -3,6 +3,14 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.28.0] - 2026-11-30
+
+### Ajouté
+- Nom d'alerte : champ « Nom (facultatif) » à la création et à la modification (ex. « Achat possible »). Le nom s'affiche dans la liste (et la recherche), sur la ligne de l'alerte du graphique et dans les notifications.
+
+### Modifié
+- Le stop loss est désormais noté « SL » partout (portefeuille, graphique, étiquette des alertes, récap, notifications), comme « TP » pour l'objectif.
+
 ## [0.27.2] - 2026-11-30
 
 ### Corrigé

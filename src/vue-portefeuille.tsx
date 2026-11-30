@@ -713,7 +713,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
                 {entete("pnlPct", "P&L %")}
                 {entete("pnlEur", `P&L ${symbole}`, true, "max-[1199px]:hidden")}
                 {entete("poids", "Poids", true, "max-[1199px]:hidden")}
-                {entete("versObjectifPct", "Objectif (TP) · Stop", true, "max-[799px]:hidden")}
+                {entete("versObjectifPct", "Objectif (TP) · SL", true, "max-[799px]:hidden")}
                 {/* Colonne vide : porte le trait de droite, quelles que soient les colonnes masquées. */}
                 <th className={`${ENTETE_COLLANT} coin-d w-0 !p-0`} />
               </tr>
@@ -797,7 +797,7 @@ function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, supp
               )}
               {l.stop != null && (
                 <div className="whitespace-nowrap">
-                  <span className="text-[11px] text-doux">Stop </span>
+                  <span className="text-[11px] text-doux">SL </span>
                   {formaterPrix(l.stop)} <span className={`text-xs ${l.versStopPct != null && l.versStopPct >= 0 ? "text-baisse" : "text-doux"}`}>{l.versStopPct != null ? (l.versStopPct >= 0 ? "franchi" : `${l.versStopPct.toFixed(0).replace("-", "−")} %`) : ""}</span>
                 </div>
               )}
@@ -812,7 +812,7 @@ function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, supp
                   {l.valeurAuTpEur != null && l.valeurAuStopEur != null && " · "}
                   {l.valeurAuStopEur != null && (
                     <span>
-                      Stop → {m(l.valeurAuStopEur)} <span className="text-baisse">({formaterPct((l.valeurAuStopEur / l.valeurEur - 1) * 100)})</span>
+                      SL → {m(l.valeurAuStopEur)} <span className="text-baisse">({formaterPct((l.valeurAuStopEur / l.valeurEur - 1) * 100)})</span>
                     </span>
                   )}
                 </div>
