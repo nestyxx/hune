@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bougie } from "../donnees/types";
-import { construireInviteTechnique, resumeTechnique } from "./ia";
+import { construireInviteTechnique, resumeActualites, resumeTechnique } from "./ia";
 import { BOUGIES_MIN, construireScenarios, lireTechnique, regrouperNiveaux } from "./technique";
 
 /** Bougie « propre » autour d'une clôture. */
@@ -165,5 +165,19 @@ describe("vue multi-intervalles et repères", () => {
     expect(r.supports).toEqual(l.supports.map((s) => s.prix));
     expect(r.scenario?.invalidation).toBe(sc.invalidation);
     expect(reperesDe("x", l).scenario).toBeUndefined();
+  });
+});
+
+describe("actualités dans l'invite", () => {
+  const maintenant = Date.UTC(2026, 10, 30);
+  const actu = (titre: string, joursAvant: number) => ({ titre, editeur: "Presse", date: (maintenant - joursAvant * 86400_000) / 1000, lien: "" });
+  it("garde les titres de moins de 7 jours et ignore le reste", () => {
+    const t = resumeActualites([actu("Récent", 1), actu("Ancien", 20)], maintenant);
+    expect(t).toContain("Récent");
+    expect(t).not.toContain("Ancien");
+  });
+  it("n'ajoute rien sans actualité récente", () => {
+    expect(resumeActualites([], maintenant)).toBe("");
+    expect(resumeActualites([actu("Ancien", 20)], maintenant)).toBe("");
   });
 });

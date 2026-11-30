@@ -1,6 +1,7 @@
 import { envoyerHttp, couper } from "./canaux";
 import { SECRETS } from "./secrets";
 import { formaterPrix } from "../format";
+import type { Actualite } from "../donnees/actualites";
 import type { DonneesRecap } from "./recap";
 import type { LectureTechnique, VueMulti } from "./technique";
 
@@ -86,8 +87,9 @@ export async function interroger(modele: string, systeme: string, utilisateur: s
 // ---------------------------------------------------------------- analyse technique d'un actif
 
 const SYSTEME_TECHNIQUE = `Tu es un analyste technique rigoureux et prudent. On te donne une lecture technique CALCULÉE par programme (tendance, niveaux, signaux, scénarios d'étude). Ton rôle est de l'interpréter pour un lecteur averti, pas de la recalculer : n'invente aucun niveau ni aucun chiffre, et dis-le si une donnée manque.
-Écris en français, en 250 à 350 mots, en paragraphes courts et tirets, sans titres markdown ni tableaux. Aborde dans l'ordre : 1) la tendance et sa solidité (les horizons concordent-ils ?), 2) les niveaux clés et leur qualité (nombre de touches), 3) les signaux de retournement : ce qui est observé, ce qui manquerait pour le confirmer, et le risque de faux signal, 4) les scénarios d'étude : conditions de validation, niveau d'invalidation, rapport gain/risque, en précisant s'ils vont dans le sens de la tendance, 5) ce qui changerait ta lecture.
-Formule tout en scénarios conditionnels (« si… alors… », « tant que… »), jamais sous forme d'ordre : pas d'« achète » ni de « vends », rien sur la taille de position ni sur la situation personnelle du lecteur. Termine par une phrase rappelant qu'il s'agit d'une lecture technique indicative, ni un conseil en investissement ni une recommandation d'achat ou de vente.`;
+Le lecteur voit déjà tous les chiffres dans le panneau : ne les recopie pas, n'en cite que quelques-uns, les plus décisifs. Écris en français, en 120 à 170 mots, en 3 à 5 tirets courts (« - »), sans titres, sans gras, sans tableaux. Dis l'essentiel : la tendance et sa solidité, le niveau qui compte le plus, le signal ou le scénario à surveiller avec son invalidation, et ce qui changerait la lecture.
+Si des actualités récentes sont fournies, termine par un tiret commençant par « Contexte : » (une phrase) : dis si elles peuvent expliquer le mouvement récent. N'affirme jamais un lien de cause : écris « pourrait », « coïncide avec », et dis clairement quand aucune actualité n'explique le mouvement. N'invente aucune actualité.
+Formule tout en scénarios conditionnels (« si… alors… », « tant que… »), jamais sous forme d'ordre : pas d'« achète » ni de « vends », rien sur la taille de position ni sur la situation personnelle du lecteur. Termine par une courte phrase (sans tiret) rappelant qu'il s'agit d'une lecture indicative, pas d'un conseil en investissement.`;
 
 const nombre = (v: number | null | undefined, d = 1) => (v == null ? "n/d" : v.toFixed(d));
 
@@ -113,8 +115,16 @@ export function resumeTechnique(nom: string, l: LectureTechnique): string {
   return lignes.join("\n");
 }
 
-export function construireInviteTechnique(nom: string, l: LectureTechnique, multi?: VueMulti | null): { systeme: string; utilisateur: string } {
-  const suite = multi ? `\n\n${resumeMulti(multi)}\nTiens compte de la concordance entre horizons et des niveaux confluents dans ton interprétation.` : "";
+/** Titres d'actualités (publiques) ajoutés à l'invite : au plus 6, de moins de 7 jours. */
+export function resumeActualites(actus: Actualite[], maintenantMs = Date.now()): string {
+  const recentes = actus.filter((a) => maintenantMs - a.date * 1000 <= 7 * 24 * 3600_000).slice(0, 6);
+  if (!recentes.length) return "";
+  const jour = (a: Actualite) => new Date(a.date * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return `\n\nActualités récentes (titres seulement) :\n${recentes.map((a) => `- ${jour(a)} · ${a.titre}${a.editeur ? ` (${a.editeur})` : ""}`).join("\n")}`;
+}
+
+export function construireInviteTechnique(nom: string, l: LectureTechnique, multi?: VueMulti | null, actus: Actualite[] = []): { systeme: string; utilisateur: string } {
+  const suite = (multi ? `\n\n${resumeMulti(multi)}\nTiens compte de la concordance entre horizons et des niveaux confluents dans ton interprétation.` : "") + resumeActualites(actus);
   return { systeme: SYSTEME_TECHNIQUE, utilisateur: `Interprète cette lecture technique.\n\n${resumeTechnique(nom, l)}${suite}` };
 }
 

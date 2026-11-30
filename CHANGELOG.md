@@ -3,6 +3,15 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.27.2] - 2026-11-30
+
+### Corrigé
+- Analyse technique : la barre de séparation entre les volets du graphique (prix / RSI) passait par-dessus le panneau ; le panneau est désormais au premier plan.
+
+### Modifié
+- Interprétation par l'IA plus concise (3 à 5 points courts, sans recopier les chiffres déjà affichés) et mise en forme alignée sur le reste du panneau (même police, puces).
+- L'IA reçoit les titres des actualités récentes de l'actif (7 derniers jours, source Yahoo Finance déjà utilisée) et dit, avec prudence, si elles peuvent expliquer le mouvement. Sans actualités, l'analyse reste purement technique.
+
 ## [0.27.1] - 2026-11-30
 
 ### Modifié

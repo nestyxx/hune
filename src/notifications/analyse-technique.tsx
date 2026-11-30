@@ -2,6 +2,7 @@ import { Minus, ScanSearch, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Chargeur } from "../composants";
 import { fournisseur } from "../donnees";
+import { actualitesActif } from "../donnees/actualites";
 import { cleActif, LIBELLE_INTERVALLE, type Actif, type Intervalle } from "../donnees/types";
 import { classePct, formaterPrix } from "../format";
 import { symboleAffiche } from "../noms-affiches";
@@ -155,7 +156,9 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
     setIaEnCours(true);
     setIaErreur(null);
     try {
-      const { systeme, utilisateur } = construireInviteTechnique(`${symboleAffiche(actif)}${actif.nom && actif.nom !== actif.symbole ? ` (${actif.nom})` : ""}`, l, multi);
+      // Les actualités sont un plus : sans elles (réseau, source muette), l'analyse reste purement technique.
+      const actus = await actualitesActif(actif).catch(() => []);
+      const { systeme, utilisateur } = construireInviteTechnique(`${symboleAffiche(actif)}${actif.nom && actif.nom !== actif.symbole ? ` (${actif.nom})` : ""}`, l, multi, actus);
       setTexteIa(await interroger(config.ia.modele, systeme, utilisateur, 1100));
     } catch (e) {
       setIaErreur(messageErreur(e));
@@ -169,7 +172,7 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
         <ScanSearch size={12} /> Analyse technique
       </button>
       {ouvert && reduit && (
-        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full border border-ligne bg-carte px-3 py-1.5 text-xs shadow-xl">
+        <div className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-full border border-ligne bg-carte px-3 py-1.5 text-xs shadow-xl">
           <ScanSearch size={13} className="text-accent" />
           <span>Analyse technique · {symboleAffiche(actif)}</span>
           <button className="bouton !py-0.5 text-xs" onClick={() => setReduit(false)}>
@@ -181,7 +184,7 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
         </div>
       )}
       {ouvert && !reduit && (
-        <aside className="fixed bottom-6 right-6 top-24 z-40 flex w-[440px] max-w-[calc(100vw-3rem)] flex-col rounded-2xl border border-ligne bg-carte shadow-2xl" role="dialog" aria-label="Analyse technique">
+        <aside className="fixed bottom-6 right-6 top-24 z-[60]flex w-[440px] max-w-[calc(100vw-3rem)] flex-col rounded-2xl border border-ligne bg-carte shadow-2xl" role="dialog" aria-label="Analyse technique">
           <div className="flex items-start justify-between gap-3 border-b border-ligne px-4 py-3">
             <div>
               <h2 className="m-0 text-sm font-semibold">Analyse technique · {symboleAffiche(actif)}</h2>
@@ -348,8 +351,20 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
                   </div>
                   {iaEnCours && <Chargeur className="mt-2" texte="Analyse en cours…" />}
                   {iaErreur && <p className="m-0 mt-2 text-xs text-baisse">{iaErreur}</p>}
-                  {texteIa && !iaEnCours && <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{texteIa}</div>}
-                  {!texteIa && !iaEnCours && !iaErreur && cle !== false && <p className="m-0 mt-1 text-xs text-doux">L'IA commente la lecture ci-dessus{multi ? " et la comparaison des intervalles" : ""} (elle n'a accès à aucune autre donnée ni à votre portefeuille).</p>}
+                  {texteIa && !iaEnCours && (
+                    <ul className="m-0 mt-2 list-none space-y-1.5 p-0 text-xs leading-relaxed">
+                      {texteIa.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
+                        const puce = /^[-•*]\s+/.test(l);
+                        return (
+                          <li key={i} className={puce ? "flex gap-1.5" : "pt-1 text-[11px] leading-snug text-doux"}>
+                            {puce && <span className="text-doux">•</span>}
+                            <span>{puce ? l.replace(/^[-•*]\s+/, "") : l}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {!texteIa && !iaEnCours && !iaErreur && cle !== false && <p className="m-0 mt-1 text-xs text-doux">L'IA commente la lecture ci-dessus{multi ? " et la comparaison des intervalles" : ""}, avec les titres des actualités récentes de l'actif s'il y en a (elle n'a accès à aucune autre donnée ni à votre portefeuille).</p>}
                 </div>
               </>
             )}
