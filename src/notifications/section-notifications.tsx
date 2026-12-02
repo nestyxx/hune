@@ -532,7 +532,7 @@ export function SectionIA({ config, surChangement }: PropsNotifications) {
         <input type="checkbox" className="mt-1" checked={config.ia.inclurePortefeuille} onChange={(e) => maj("ia", { inclurePortefeuille: e.target.checked })} />
         <span>
           Inclure mon portefeuille dans l'analyse
-          <span className="block text-xs text-doux">Envoie au modèle la répartition et la performance de vos lignes en pourcentages, jamais les montants ni les quantités. Désactivé par défaut.</span>
+          <span className="block text-xs text-doux">Envoie au modèle la répartition et la performance de vos lignes en pourcentages, avec leurs prix unitaires (cours, prix de revient, objectif, stop), jamais les montants ni les quantités. Les titres d'actualités de quelques actifs sont toujours joints (données publiques). Désactivé par défaut.</span>
         </span>
       </label>
       <div className="mt-3 flex flex-wrap items-center gap-3">

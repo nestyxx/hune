@@ -8,14 +8,14 @@ import type { LectureTechnique, VueMulti } from "./technique";
 /**
  * Analyse de marché par une IA, via OpenRouter (https://openrouter.ai) : une seule clé donne accès à de nombreux modèles.
  * La clé est dans le coffre du système, l'appel part de la coque Rust. Seules des données de marché publiques sont envoyées ;
- * le portefeuille ne l'est que sur demande expresse, et alors uniquement en pourcentages (poids, performance), jamais en montants.
+ * le portefeuille ne l'est que sur demande expresse, et alors uniquement en pourcentages et en prix unitaires (cours, prix de revient, objectif, stop), jamais en montants ni en quantités. Les titres d'actualités de quelques actifs (publics) peuvent s'y ajouter.
  */
 export type TypeAnalyse = "marche" | "recap";
 
 export const MODELES_SUGGERES = ["openrouter/auto", "anthropic/claude-sonnet-4.5", "openai/gpt-5-mini", "google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free"];
 
 const SYSTEME = `Tu es un analyste de marché factuel et prudent. Tu écris en français clair, sans jargon inutile.
-Règles : n'utilise que les données fournies, n'invente aucun chiffre, signale ce qui manque. Ne donne jamais de conseil personnalisé d'achat ou de vente : décris, compare, signale les risques et ce qu'il faut surveiller. Pas de titres markdown ni de tableaux : des paragraphes courts et des tirets. Termine par une phrase rappelant que ce n'est pas un conseil financier.`;
+Règles : n'utilise que les données fournies (prix, variations, actualités), n'invente aucun chiffre ni aucune cause. Ne termine pas par la liste de ce qui manque : ne signale une donnée absente que si elle change vraiment la conclusion, et ne réclame jamais de volumes ni de « niveaux de prix » que tu as déjà. Quand des actualités sont fournies, dis si elles peuvent éclairer un mouvement (« pourrait », « coïncide avec »), jamais comme une certitude. Ne donne jamais de conseil personnalisé d'achat ou de vente : décris, compare, signale les risques et ce qu'il faut surveiller. Pas de titres markdown ni de tableaux : des paragraphes courts et des tirets. Termine par une phrase rappelant que ce n'est pas un conseil financier.`;
 
 const pct = (v: number | null | undefined) => (v == null ? "n/d" : `${v >= 0 ? "+" : ""}${v.toFixed(1)} %`);
 
@@ -26,12 +26,16 @@ export function resumeDonnees(d: DonneesRecap, inclurePortefeuille: boolean): st
   if (d.capitalisation) l.push(`Capitalisation crypto totale : ${(d.capitalisation.totalMdUsd / 1000).toFixed(2)} T$ (${pct(d.capitalisation.variation24h)} sur 24 h), dominance du Bitcoin ${d.capitalisation.dominanceBtc.toFixed(1)} %`);
   if (d.marche.length) {
     l.push("Actifs suivis (variation sur 24 h ou depuis la clôture précédente) :");
-    for (const a of d.marche.slice(0, 40)) l.push(`- ${a.symbole}${a.nom && a.nom !== a.symbole ? ` (${a.nom})` : ""} [${a.categorie}] : ${pct(a.variationPct)}`);
+    for (const a of d.marche.slice(0, 40)) l.push(`- ${a.symbole}${a.nom && a.nom !== a.symbole ? ` (${a.nom})` : ""} [${a.categorie}] : cours ${formaterPrix(a.prix)}, ${pct(a.variationPct)}`);
   }
   if (inclurePortefeuille && d.portefeuille) {
     const p = d.portefeuille;
-    l.push(`Portefeuille de l'utilisateur (${p.nbLignes} lignes ; pourcentages seulement) : variation ${pct(p.variationJour?.pct)}, performance latente globale ${pct(p.pnlPct)}.`);
-    for (const x of p.lignes) l.push(`- ${x.symbole} [${x.categorie}] : poids ${x.poids == null ? "n/d" : `${(x.poids * 100).toFixed(1)} %`}, gain latent ${pct(x.pnlPct)}, jour ${pct(x.variationPct)}`);
+    l.push(`Portefeuille de l'utilisateur (${p.nbLignes} lignes ; pourcentages et prix unitaires, aucun montant ni quantité) : variation ${pct(p.variationJour?.pct)}, performance latente globale ${pct(p.pnlPct)}.`);
+    for (const x of p.lignes) l.push(`- ${x.symbole} [${x.categorie}] : poids ${x.poids == null ? "n/d" : `${(x.poids * 100).toFixed(1)} %`}, gain latent ${pct(x.pnlPct)}, jour ${pct(x.variationPct)}${[x.prix != null ? `cours ${formaterPrix(x.prix)}` : "", x.pamp != null ? `prix de revient ${formaterPrix(x.pamp)}` : "", x.objectif != null ? `objectif TP ${formaterPrix(x.objectif)}` : "", x.stop != null ? `stop SL ${formaterPrix(x.stop)}` : ""].filter(Boolean).map((t) => `, ${t}`).join("")}`);
+  }
+  if (d.actualites?.length) {
+    l.push("Actualités récentes (titres publics, 7 derniers jours) :");
+    for (const a of d.actualites) for (const t of a.titres) l.push(`- ${a.symbole} : ${t}`);
   }
   return l.join("\n");
 }

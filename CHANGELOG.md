@@ -3,6 +3,16 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.29.0] - 2026-12-02
+
+### Corrigé
+- Analyse technique : le panneau ne défilait plus depuis la 0.28.1 (une classe mal écrite désactivait sa mise en page) ; il défile de nouveau et reste au-dessus du graphique.
+
+### Modifié
+- Commentaire IA (onglet Marché et récap) plus riche : l'IA reçoit maintenant le cours de chaque actif suivi, et, si vous incluez votre portefeuille, les prix unitaires de vos lignes (cours, prix de revient, objectif TP, stop SL). Jamais de montants ni de quantités.
+- L'IA reçoit aussi les titres d'actualités (7 derniers jours, source Yahoo Finance) des 4 plus gros mouvements de la liste et de vos 2 plus grosses lignes, et dit avec prudence si elles peuvent expliquer les mouvements.
+- Le texte de l'IA ne conclut plus par « il manque les niveaux de prix et les volumes » : elle ne signale une donnée absente que si elle change vraiment la conclusion.
+
 ## [0.28.2] - 2026-11-30
 
 ### Modifié

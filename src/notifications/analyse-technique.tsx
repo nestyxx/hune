@@ -186,7 +186,7 @@ export function AnalyseTechnique({ actif, intervalle, config, surConfigurer, sur
         document.body,
       )}
       {ouvert && !reduit && createPortal(
-        <aside className="fixed bottom-6 right-6 top-24 z-[60]flex w-[440px] max-w-[calc(100vw-3rem)] flex-col rounded-2xl border border-ligne bg-carte shadow-2xl" role="dialog" aria-label="Analyse technique">
+        <aside className="fixed bottom-6 right-6 top-24 z-[60] flex w-[440px] max-w-[calc(100vw-3rem)] flex-col rounded-2xl border border-ligne bg-carte shadow-2xl" role="dialog" aria-label="Analyse technique">
           <div className="flex items-start justify-between gap-3 border-b border-ligne px-4 py-3">
             <div>
               <h2 className="m-0 text-sm font-semibold">Analyse technique · {symboleAffiche(actif)}</h2>

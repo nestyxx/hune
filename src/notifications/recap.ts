@@ -19,7 +19,7 @@ export interface DonneesRecap {
     pnlEur: number | null;
     pnlPct: number | null;
     /** Poids (0–1) et performance des plus grosses lignes, pour l'analyse IA (jamais de montant). */
-    lignes: { symbole: string; categorie: string; poids: number | null; pnlPct: number | null; variationPct: number | null }[];
+    lignes: { symbole: string; categorie: string; poids: number | null; pnlPct: number | null; variationPct: number | null; /** Prix unitaires (cours, prix de revient, objectif, stop) : jamais de quantité ni de montant. */ prix?: number | null; pamp?: number | null; objectif?: number | null; stop?: number | null }[];
     meilleure: { symbole: string; pnlPct: number } | null;
     pire: { symbole: string; pnlPct: number } | null;
   } | null;
@@ -30,6 +30,8 @@ export interface DonneesRecap {
   alertes: { declenchees: { symbole: string; libelle: string; quandMs: number }[]; armees: number };
   /** Objectifs et stops à moins de 5 % du cours. */
   niveaux: { symbole: string; type: "TP" | "SL"; distancePct: number }[];
+  /** Titres d'actualités récents (publics) des actifs qui ont le plus bougé ou pèsent le plus, pour l'analyse IA. */
+  actualites?: { symbole: string; titres: string[] }[];
   commentaireIa?: string;
 }
 

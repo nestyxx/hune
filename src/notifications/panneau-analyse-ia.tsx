@@ -61,7 +61,7 @@ export function PanneauAnalyseIA({ config, lireEntrees, surConfigurer }: Props) 
           </h2>
           <p className="m-0 mt-1 text-xs text-doux">
             Un résumé de l'ambiance du marché et de votre liste, rédigé par {config.ia.modele}. Indicatif : ce n'est pas un conseil financier.
-            {config.ia.inclurePortefeuille ? " Votre portefeuille est inclus, en pourcentages seulement." : ""}
+            {config.ia.inclurePortefeuille ? " Votre portefeuille est inclus, en pourcentages et prix unitaires seulement (aucun montant ni quantité)." : ""}
           </p>
         </div>
         {cle === false ? (

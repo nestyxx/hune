@@ -354,3 +354,22 @@ describe("IA", () => {
     expect(() => extraireReponseIA('{"choices":[{"message":{"content":""},"finish_reason":"length"}]}')).toThrow(/réfléchissant/);
   });
 });
+
+describe("résumé envoyé à l'IA", () => {
+  it("contient les cours, les prix unitaires du portefeuille et les actualités, sans montant", () => {
+    const d = { ...donnees(), actualites: [{ symbole: "NVDA", titres: ["Résultats record"] }] };
+    d.portefeuille!.lignes[0] = { ...d.portefeuille!.lignes[0], prix: 140, pamp: 100, objectif: 160, stop: 120 };
+    const t = resumeDonnees(d, true);
+    expect(t).toContain("NVDA (NVIDIA) [Actions] : cours");
+    expect(t).toContain("prix de revient");
+    expect(t).toContain("objectif TP");
+    expect(t).toContain("NVDA : Résultats record");
+    expect(t).not.toContain("12345");
+    expect(t).not.toContain("12 345");
+  });
+  it("sans portefeuille demandé : ni prix de revient ni objectif", () => {
+    const d = donnees();
+    d.portefeuille!.lignes[0] = { ...d.portefeuille!.lignes[0], pamp: 100, objectif: 160 };
+    expect(resumeDonnees(d, false)).not.toContain("prix de revient");
+  });
+});

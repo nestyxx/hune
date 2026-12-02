@@ -1,6 +1,7 @@
 import { decrire, type Alerte } from "../alertes/moteur";
 import { categorieDe } from "../categories";
 import { cotationsActifs, fournisseur } from "../donnees";
+import { actualitesActif } from "../donnees/actualites";
 import { chargerCapitalisation } from "../donnees/capitalisation";
 import { tauxVersEur } from "../donnees/change";
 import { chargerSentiment, libelleSentiment } from "../donnees/sentiment";
@@ -61,7 +62,7 @@ export async function rassemblerDonnees(e: EntreesRecap, maintenant = new Date()
       lignes: [...lignes]
         .sort((a, b) => (b.poids ?? 0) - (a.poids ?? 0))
         .slice(0, 12)
-        .map((l) => ({ symbole: nom(l), categorie: categorieDe(l.actif, e.categories), poids: l.poids, pnlPct: l.pnlPct, variationPct: cotations[l.cle]?.variationPct ?? null })),
+        .map((l) => ({ symbole: nom(l), categorie: categorieDe(l.actif, e.categories), poids: l.poids, pnlPct: l.pnlPct, variationPct: cotations[l.cle]?.variationPct ?? null, prix: l.prix, pamp: l.pamp, objectif: l.objectif, stop: l.stop })),
       meilleure: ext ? { symbole: nom(ext.meilleure), pnlPct: ext.meilleure.pnlPct! } : null,
       pire: ext ? { symbole: nom(ext.pire), pnlPct: ext.pire.pnlPct! } : null,
     };
@@ -71,6 +72,20 @@ export async function rassemblerDonnees(e: EntreesRecap, maintenant = new Date()
     }
     niveaux.sort((a, b) => Math.abs(a.distancePct) - Math.abs(b.distancePct));
   }
+
+  // Actualités : les 4 plus gros mouvements de la liste et les 2 plus grosses lignes du portefeuille (au plus 6 requêtes, titres seulement).
+  const mouvants = e.actifs
+    .map((a) => ({ a, v: cotations[cleActif(a)]?.variationPct }))
+    .filter((x): x is { a: Actif; v: number } => x.v != null)
+    .sort((x, y) => Math.abs(y.v) - Math.abs(x.v))
+    .slice(0, 4)
+    .map((x) => x.a);
+  const grosses = (portefeuille?.lignes ?? []).slice(0, 2).flatMap((l) => e.actifs.filter((a) => symboleAffiche(a) === l.symbole));
+  const retenus = [...new Map([...mouvants, ...grosses].map((a) => [cleActif(a), a])).values()].slice(0, 6);
+  const limite = maintenant.getTime() / 1000 - 7 * 86400;
+  const actualites = (
+    await Promise.all(retenus.map(async (a) => ({ symbole: symboleAffiche(a), titres: (await actualitesActif(a).catch(() => [])).filter((n) => n.date >= limite).slice(0, 2).map((n) => n.titre) })))
+  ).filter((x) => x.titres.length);
 
   const depuis = e.depuisMs > 0 ? e.depuisMs : maintenant.getTime() - 24 * 3600_000;
   return {
@@ -92,5 +107,6 @@ export async function rassemblerDonnees(e: EntreesRecap, maintenant = new Date()
       armees: e.alertes.filter((a) => a.statut === "armee").length,
     },
     niveaux,
+    actualites,
   };
 }
