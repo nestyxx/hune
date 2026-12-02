@@ -3,6 +3,16 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.29.1] - 2026-12-02
+
+### Corrigé
+- Portefeuille : le message orange « Non inclus (pas d'historique ou de taux)… » s'affichait pendant le chargement du graphique, quand aucune donnée n'était encore arrivée ; il n'apparaît plus qu'une fois le chargement terminé, et seulement pour les actifs réellement sans historique.
+- Analyse IA tronquée : quand le modèle s'arrêtait faute de jetons (modèles à réflexion), le texte était coupé en plein mot. Hune redemande alors une fois avec une limite plus large, sinon coupe à la dernière phrase complète.
+- Menus flottants (clic droit du graphique, menu des lignes de la liste, recherche d'actif, réglages d'indicateurs) : ils restent désormais entièrement dans la fenêtre, au lieu d'être coupés au bord.
+
+### Modifié
+- Tableau du portefeuille : titres de colonnes en gras, « Actif » aligné sur le logo des lignes, et la flèche de tri n'écarte plus le titre de sa colonne.
+
 ## [0.29.0] - 2026-12-02
 
 ### Corrigé

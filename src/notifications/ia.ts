@@ -71,9 +71,23 @@ export function extraireReponseIA(corps: string): string {
 /** Jetons en plus de la réponse attendue : les modèles à réflexion (GLM, DeepSeek R1, o-series…) y consomment leur raisonnement. Seuls les jetons réellement produits sont facturés. */
 const MARGE_REFLEXION = 3000;
 
-/** Interroge le modèle choisi. L'URL et la clé restent côté Rust. */
-export async function interroger(modele: string, systeme: string, utilisateur: string, maxTokens = 900): Promise<string> {
-  const corps = await envoyerHttp({
+/** Vrai si le modèle s'est arrêté faute de jetons (réponse coupée en plein milieu). */
+export function reponseTronquee(corps: string): boolean {
+  try {
+    return (JSON.parse(corps) as { choices?: { finish_reason?: string }[] }).choices?.[0]?.finish_reason === "length";
+  } catch {
+    return false;
+  }
+}
+
+/** Coupe un texte resté inachevé à la dernière phrase ou ligne complète, pour ne jamais afficher un mot tronqué. */
+export function sansFinCoupee(texte: string): string {
+  const fin = Math.max(texte.lastIndexOf(". "), texte.lastIndexOf(".\n"), texte.lastIndexOf("\n"), /[.!?)]$/.test(texte) ? texte.length - 1 : -1);
+  return fin > texte.length * 0.4 ? texte.slice(0, fin + 1).trim() : texte;
+}
+
+async function appeler(modele: string, systeme: string, utilisateur: string, limite: number): Promise<string> {
+  return envoyerHttp({
     methode: "POST",
     url: "https://openrouter.ai/api/v1/chat/completions",
     entetes: [
@@ -82,10 +96,17 @@ export async function interroger(modele: string, systeme: string, utilisateur: s
       ["HTTP-Referer", "https://github.com/nestyxx/hune"],
       ["X-Title", "Hune"],
     ],
-    corps: JSON.stringify({ model: modele.trim() || "openrouter/auto", max_tokens: maxTokens + MARGE_REFLEXION, reasoning: { effort: "low" }, temperature: 0.4, messages: [{ role: "system", content: systeme }, { role: "user", content: utilisateur }] }),
+    corps: JSON.stringify({ model: modele.trim() || "openrouter/auto", max_tokens: limite, reasoning: { effort: "low" }, temperature: 0.4, messages: [{ role: "system", content: systeme }, { role: "user", content: utilisateur }] }),
     delai_s: 120,
   });
-  return couper(extraireReponseIA(corps), 6000);
+}
+
+/** Interroge le modèle choisi. L'URL et la clé restent côté Rust. Une réponse coupée faute de jetons est redemandée une fois avec une limite plus large, sinon coupée proprement. */
+export async function interroger(modele: string, systeme: string, utilisateur: string, maxTokens = 900): Promise<string> {
+  let corps = await appeler(modele, systeme, utilisateur, maxTokens + MARGE_REFLEXION);
+  if (reponseTronquee(corps)) corps = await appeler(modele, systeme, utilisateur, maxTokens * 2 + MARGE_REFLEXION * 3);
+  const texte = extraireReponseIA(corps);
+  return couper(reponseTronquee(corps) ? sansFinCoupee(texte) : texte, 6000);
 }
 
 // ---------------------------------------------------------------- analyse technique d'un actif

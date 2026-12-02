@@ -19,6 +19,7 @@ import {
 } from "lightweight-charts";
 import { AlignJustify, ArrowUpRight, Bell, Eraser, Magnet, Maximize2, MousePointer2, Minus, Pencil, Settings, Trash2, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { MenuFlottant, useMenuVisible } from "./menu-visible";
 import { PERIODES_VARIATION, type Alerte } from "./alertes/moteur";
 import { fournisseur } from "./donnees";
 import { LIBELLE_PROFONDEUR, PROFONDEUR_DISPONIBLE, PROFONDEURS, type Profondeur } from "./donnees/historique";
@@ -231,6 +232,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
   approfondir.current = { intervalle, profondeur, surProfondeur, chargement };
   const [legende, setLegende] = useState<Legende | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; prix: number; dessinId: string | null; alerteId: string | null } | null>(null);
+  const refMenu = useMenuVisible<HTMLDivElement>([menu?.x, menu?.y, menu?.alerteId, menu?.dessinId]);
   const [panneauParametres, setPanneauParametres] = useState(false);
 
   /**
@@ -976,7 +978,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         </div>
 
         {panneauParametres && (
-          <div className="menu-contextuel absolute left-4 top-full z-30 mt-1 w-[min(560px,92%)] p-3">
+          <MenuFlottant className="menu-contextuel absolute left-4 top-full z-30 mt-1 w-[min(560px,92%)] p-3">
             <div className="mb-2 flex items-center justify-between">
               <b>Paramètres des indicateurs</b>
               <button className="bouton !py-0.5 text-xs" onClick={() => surParametres(PARAMETRES_PAR_DEFAUT)}>
@@ -1006,7 +1008,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
               ))}
             </div>
             <p className="m-0 mt-2 text-xs text-doux">Les alertes RSI utilisent toujours RSI 14, quel que soit le réglage du graphique.</p>
-          </div>
+          </MenuFlottant>
         )}
       </div>
       <div ref={enveloppe} className="relative min-h-0 flex-1" onContextMenu={ouvrirMenu} onDoubleClick={recentrer} onClick={() => setMenu(null)}>
@@ -1097,7 +1099,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         )}
         {erreur && <div className="absolute left-14 top-8 rounded-xl border border-baisse/50 bg-carte px-3 py-2 text-baisse">{erreur}</div>}
         {menu && (
-          <div className="menu-contextuel absolute z-20 py-1 text-sm" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
+          <div ref={refMenu} className="menu-contextuel absolute z-20 py-1 text-sm" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
             {menu.alerteId && (
               <>
                 <button

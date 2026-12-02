@@ -171,7 +171,7 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
         )}
         {!enCours && !points.length && <div className="absolute inset-0 flex items-center justify-center text-sm text-doux">Pas assez de données pour tracer ce graphique.</div>}
       </div>
-      {(calcul.ignores.length > 0 || calcul.quantitesSupposees) && (
+      {!enCours && (calcul.ignores.length > 0 || calcul.quantitesSupposees) && (
         <p className="m-0 mt-2 text-xs text-doux">
           {calcul.quantitesSupposees && "Reconstitué à partir des quantités actuelles (les lots sans historique de transactions sont supposés détenus sur toute la période), au taux de change du jour. "}
           {calcul.ignores.length > 0 && (

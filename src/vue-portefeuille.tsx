@@ -1,3 +1,4 @@
+import { MenuFlottant } from "./menu-visible";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, ChevronDown, ChevronRight, ChevronUp, Download, Plus, Upload, X } from "lucide-react";
 import { GraphiquePortefeuille } from "./graphique-portefeuille";
@@ -334,8 +335,11 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
   const enChargement = lignes.length > 0 && tot.nonValorisees === lignes.length;
 
   const entete = (col: Colonne, libelle: string, droite = true, masque = "") => (
-    <th className={`${ENTETE_COLLANT} cursor-pointer select-none whitespace-nowrap px-2 py-2 font-normal text-doux hover:text-texte ${droite ? "text-right" : "text-left"} ${masque}`} onClick={() => surTri({ col, sens: tri.col === col ? (-tri.sens as 1 | -1) : -1 })}>
-      {libelle} {tri.col === col ? (tri.sens === -1 ? <ChevronDown size={12} className="inline" /> : <ChevronUp size={12} className="inline" />) : ""}
+    <th className={`${ENTETE_COLLANT} cursor-pointer select-none whitespace-nowrap px-2 py-2 font-semibold text-texte hover:text-accent ${droite ? "text-right" : "text-left pl-[calc(0.5rem+20px)]"} ${masque}`} onClick={() => surTri({ col, sens: tri.col === col ? (-tri.sens as 1 | -1) : -1 })}>
+      <span className="relative">
+        {tri.col === col && (tri.sens === -1 ? <ChevronDown size={12} className="absolute right-full top-1/2 mr-0.5 -translate-y-1/2" /> : <ChevronUp size={12} className="absolute right-full top-1/2 mr-0.5 -translate-y-1/2" />)}
+        {libelle}
+      </span>
     </th>
   );
 
@@ -575,7 +579,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
             …ou un symbole non suivi
             <input className="champ w-52" placeholder="Nom, symbole ou ISIN…" value={rechercheActif} onChange={(e) => setRechercheActif(e.target.value)} />
             {resultatsActif.length > 0 && (
-              <div className="menu-contextuel absolute left-0 top-full z-30 mt-1 max-h-64 w-72 overflow-auto text-sm">
+              <MenuFlottant className="menu-contextuel absolute left-0 top-full z-30 mt-1 max-h-64 w-72 overflow-auto text-sm">
                 {resultatsActif.map((r) => (
                   <button
                     key={cleActif(r)}
@@ -592,7 +596,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
                     <span className="truncate text-xs text-doux">{r.symbole !== symboleAffiche(r) ? `${r.symbole} · ${r.nom}` : r.nom}</span>
                   </button>
                 ))}
-              </div>
+              </MenuFlottant>
             )}
           </div>
           {(
@@ -706,9 +710,9 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
             <thead>
               <tr className="[&>th:first-child]:border-l [&>th:last-child]:border-r [&>th]:border-ligne">
                 {entete("symbole", "Actif", false, "coin-g")}
-                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[699px]:hidden`}>Quantité</th>
-                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[999px]:hidden`}>PAMP</th>
-                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-normal text-doux max-[699px]:hidden`}>Prix</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-semibold text-texte max-[699px]:hidden`}>Quantité</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-semibold text-texte max-[999px]:hidden`}>PAMP</th>
+                <th className={`${ENTETE_COLLANT} px-2 py-2 text-right font-semibold text-texte max-[699px]:hidden`}>Prix</th>
                 {entete("valeurEur", "Valeur")}
                 {entete("pnlPct", "P&L %")}
                 {entete("pnlEur", `P&L ${symbole}`, true, "max-[1199px]:hidden")}

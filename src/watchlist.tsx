@@ -1,3 +1,4 @@
+import { MenuFlottant } from "./menu-visible";
 import { libelleSecondaire, nomAffiche, useNomsCryptos } from "./noms-cryptos";
 import { symboleAffiche } from "./noms-affiches";
 import { TOUCHE_RACCOURCI } from "./plateforme";
@@ -430,7 +431,7 @@ export function Watchlist(p: Props) {
                           </button>
                         </div>
                         {menu === cle && (
-                          <div className={`menu-contextuel absolute right-2 z-20 min-w-44 py-1 text-sm ${menuHaut ? "bottom-full" : "top-full"}`} onClick={(e) => e.stopPropagation()}>
+                          <MenuFlottant className={`menu-contextuel absolute right-2 z-20 min-w-44 py-1 text-sm ${menuHaut ? "bottom-full" : "top-full"}`} onClick={(e) => e.stopPropagation()}>
                             <div className="px-3 py-1 text-xs text-doux">Déplacer vers</div>
                             {p.categories.map((nom) => (
                               <button
@@ -473,7 +474,7 @@ export function Watchlist(p: Props) {
                                 </>
                               );
                             })()}
-                          </div>
+                          </MenuFlottant>
                         )}
                       </li>
                     );

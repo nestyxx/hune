@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { canauxAbonnes, couper, diffuser, envoyerCanal, injecterInvoquer, listeDe, manque, normaliserTelephone, requeteBrevo, requeteDiscord, requeteNtfy, requeteTelegram, requeteWebhook, sansAccents, type Message } from "./canaux";
 import { CONFIG_PAR_DEFAUT, fusionnerConfig, type ConfigNotifications } from "./config";
-import { construireInvite, extraireReponseIA, resumeDonnees } from "./ia";
+import { construireInvite, extraireReponseIA, reponseTronquee, resumeDonnees, sansFinCoupee } from "./ia";
 import { messageAlerte } from "./messages";
 import { construireRecap, creneauxDus, jourLocal, minutesDe, type DonneesRecap } from "./recap";
 
@@ -371,5 +371,18 @@ describe("résumé envoyé à l'IA", () => {
     const d = donnees();
     d.portefeuille!.lignes[0] = { ...d.portefeuille!.lignes[0], pamp: 100, objectif: 160 };
     expect(resumeDonnees(d, false)).not.toContain("prix de revient");
+  });
+});
+
+describe("réponse IA coupée", () => {
+  it("détecte un arrêt faute de jetons", () => {
+    expect(reponseTronquee(JSON.stringify({ choices: [{ finish_reason: "length", message: { content: "abc" } }] }))).toBe(true);
+    expect(reponseTronquee(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "abc" } }] }))).toBe(false);
+    expect(reponseTronquee("pas du json")).toBe(false);
+  });
+  it("coupe à la dernière phrase complète, jamais en plein mot", () => {
+    const t = "Première phrase complète. Deuxième phrase complète. Les pertes les plus for";
+    expect(sansFinCoupee(t)).toBe("Première phrase complète. Deuxième phrase complète.");
+    expect(sansFinCoupee("Texte entier.")).toBe("Texte entier.");
   });
 });
