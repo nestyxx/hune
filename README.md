@@ -71,7 +71,7 @@ Chandeliers de **15 min à 1 mois** (15 min, 1 h, 4 h, 1 j, 1 sem, 1 mois), Heik
 | **Indicateurs** | SMA, EMA, bandes de Bollinger, RSI, MACD, stochastique, volume. Tous paramétrables (périodes, couleurs), échelle logarithmique, légende OHLC, recentrage en un geste (`R` ou double-clic). |
 | **Hauts et bas** | Les valeurs des plus hauts et plus bas dominants s'écrivent sur le graphique (bouton « Hauts / bas », nombre d'étiquettes adapté au zoom). |
 | **Outils de tracé** | Ligne horizontale, ligne de tendance, rayon, retracement de **Fibonacci**, gomme. Mémorisés par actif, ils suivent le zoom et se déplacent à la souris. Un **aimant** (activé par défaut) cale tracés et alertes sur l'ouverture, le plus haut, le plus bas ou la clôture de la bougie voisine. |
-| **Votre portefeuille sur le graphique** | PAMP, objectif (TP), stop loss et repères d'achat/vente de vos transactions importées. |
+| **Votre portefeuille sur le graphique** | PAMP, objectif (TP), stop loss et repères d'achat/vente de vos transactions importées ou de vos lots datés. |
 | **Historique long** | À partir du journalier : *Standard*, *5 ans* ou *Max*, ou dézoomez simplement, Hune charge la profondeur suivante. Binance remonte jusqu'au début de la paire, Yahoo jusqu'à l'introduction en bourse. Aucune clé n'est nécessaire. |
 | **Actualités et fiche** | Deux boutons au-dessus du graphique ouvrent, dans votre navigateur, les actualités et la fiche de l'actif sur la source de votre choix (voir [Réglages](#réglages)). Un badge rouge indique le nombre d'articles de moins de 24 h que vous n'avez pas ouverts. |
 | **Noms lisibles** | « OVHcloud » et non « OVH.PA », avec la place de cotation et l'**ISIN** (copiable en un clic, corrigeable). |
@@ -116,7 +116,7 @@ Prix, variation en %, RSI, franchissement d'une moyenne mobile, croisement MACD/
 
 ## Portefeuille
 
-Saisissez vos lots (quantité, prix d'achat moyen, objectif, stop loss, plateforme) ou **importez un CSV** d'historique (export CoinMarketCap, courtier, exchange) : Hune reconstitue quantités et PAMP et **vous montre le résultat avant d'écrire quoi que ce soit**.
+Saisissez vos lots (quantité, prix d'achat moyen, objectif, stop loss, plateforme, date d'acquisition facultative) ou **importez un CSV** d'historique (export CoinMarketCap, courtier, exchange) : Hune reconstitue quantités et PAMP et **vous montre le résultat avant d'écrire quoi que ce soit**.
 
 - **Valeurs** en euros ou en dollars (bascule d'un clic, choix mémorisé, conversion des devises au taux du jour), **P&L latent**, poids de chaque ligne, distance à l'objectif.
 - **Aux objectifs / aux stops** : ce que vaudrait chaque position, et le portefeuille entier, si ces niveaux étaient atteints.

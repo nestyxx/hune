@@ -17,7 +17,7 @@ import { classePct, formaterMontant, formaterPct, formaterPrix } from "./format"
 import { segmentsDonut } from "./donut";
 import { csvPositions, csvTransactions } from "./export-csv";
 import { telecharger } from "./sauvegarde";
-import { agreger, convertirSaisie, devisesDeSaisie, extremesPerformance, gainsRealises as gainsRealisesDe, gainsRealisesTotal, repartition, SYMBOLE_DEVISE, totaux, valeurLotEur, valeursAuxNiveaux, variationPortefeuille, versDevise, type ColonnePortefeuille, type DeviseAffichage, type LignePortefeuille, type PartRepartition, type Position, type TriPortefeuille } from "./portefeuille";
+import { agreger, convertirSaisie, dateDeJour, devisesDeSaisie, jourDeDate, extremesPerformance, gainsRealises as gainsRealisesDe, gainsRealisesTotal, repartition, SYMBOLE_DEVISE, totaux, valeurLotEur, valeursAuxNiveaux, variationPortefeuille, versDevise, type ColonnePortefeuille, type DeviseAffichage, type LignePortefeuille, type PartRepartition, type Position, type TriPortefeuille } from "./portefeuille";
 
 interface Props {
   actifs: Actif[];
@@ -203,7 +203,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
       clearTimeout(t);
     };
   }, [rechercheActif, actifs]);
-  const [formulaire, setFormulaire] = useState<{ cle: string; quantite: string; pamp: string; objectif: string; stop: string; plateforme: string; saisie: string } | null>(null);
+  const [formulaire, setFormulaire] = useState<{ cle: string; quantite: string; pamp: string; objectif: string; stop: string; plateforme: string; date: string; saisie: string } | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   // Plateformes présentes (pour le filtre) ; un filtre qui ne correspond plus à rien (plateforme supprimée) est ignoré.
@@ -360,11 +360,13 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
     const objectif = lireNombre(formulaire.objectif);
     const stop = lireNombre(formulaire.stop);
     if (!formulaire.cle || q == null || q <= 0 || pamp === null || objectif === null || stop === null) return setInfo("Choisissez un actif et saisissez une quantité positive (PAMP, objectif et stop doivent être des nombres).");
+    const dateAchat = dateDeJour(formulaire.date);
+    if (dateAchat === null) return setInfo("La date d'acquisition ne peut pas être dans le futur.");
     if (nouvelActif && cleActif(nouvelActif) === formulaire.cle) surAjouterActifs([nouvelActif]);
     const dCot = devises[formulaire.cle];
     const conv = (v: number | undefined) => (v == null ? v : convertirSaisie(v, formulaire.saisie || dCot, dCot, taux));
     const horsCot = !!formulaire.saisie && !!dCot && formulaire.saisie !== dCot;
-    surPositions((l) => [...l, { id: crypto.randomUUID(), cle: formulaire.cle, quantite: q, pamp: conv(pamp), objectif: conv(objectif), stop: conv(stop), ...(horsCot ? { devisePrix: formulaire.saisie, pampSaisi: pamp, objectifSaisi: objectif, stopSaisi: stop } : {}), plateforme: formulaire.plateforme.trim() || undefined }]);
+    surPositions((l) => [...l, { id: crypto.randomUUID(), cle: formulaire.cle, quantite: q, pamp: conv(pamp), objectif: conv(objectif), stop: conv(stop), ...(horsCot ? { devisePrix: formulaire.saisie, pampSaisi: pamp, objectifSaisi: objectif, stopSaisi: stop } : {}), plateforme: formulaire.plateforme.trim() || undefined, dateAchat }]);
     setFormulaire(null);
     setNouvelActif(null);
     setRechercheActif("");
@@ -494,7 +496,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button className="bouton bouton-actif" onClick={() => setFormulaire(formulaire ? null : { cle: actifs[0] ? cleActif(actifs[0]) : "", quantite: "", pamp: "", objectif: "", stop: "", plateforme: "", saisie: "" })}>
+        <button className="bouton bouton-actif" onClick={() => setFormulaire(formulaire ? null : { cle: actifs[0] ? cleActif(actifs[0]) : "", quantite: "", pamp: "", objectif: "", stop: "", plateforme: "", date: "", saisie: "" })}>
           <Plus size={14} /> Ajouter une position
         </button>
         <button className="bouton" title="Crée une alerte « prix ≥ objectif » pour chaque objectif saisi" onClick={preparerAlertesTp}>
@@ -613,6 +615,10 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
               <input className={`champ ${large}`} value={formulaire[k]} onChange={(e) => setFormulaire({ ...formulaire, [k]: e.target.value })} onKeyDown={(e) => e.key === "Enter" && ajouterPosition()} />
             </label>
           ))}
+          <label className="flex flex-col gap-1 text-xs text-doux" title="Facultatif : avant cette date, le lot n'entre pas dans la courbe de valeur, et un repère d'achat apparaît sur les graphiques.">
+            Date d'acquisition
+            <input type="date" className="champ w-36" max={jourDeDate(Date.now())} value={formulaire.date} onChange={(e) => setFormulaire({ ...formulaire, date: e.target.value })} onKeyDown={(e) => e.key === "Enter" && ajouterPosition()} />
+          </label>
           {devisesDeSaisie(devises[formulaire.cle], taux).length > 1 && (
             <label className="flex flex-col gap-1 text-xs text-doux" title="Devise dans laquelle vous saisissez le PAMP, l'objectif et le stop ; ils sont convertis au taux du jour et enregistrés dans la devise de cotation de l'actif.">
               Prix saisis en
@@ -835,6 +841,7 @@ function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, supp
                   <ChampLot valeur={lot.quantite} placeholder="Quantité" surChangement={(v) => majLot(lot.id, { quantite: v })} />
                   <PrixLot lot={lot} devise={l.devise} taux={taux} majLot={majLot} />
                   <input defaultValue={lot.plateforme ?? ""} placeholder="Plateforme" className="champ w-28 !py-1 text-xs" onBlur={(e) => majLot(lot.id, { plateforme: e.target.value.trim() || undefined })} />
+                  <input type="date" title="Date d'acquisition (facultative)" aria-label="Date d'acquisition" className="champ w-36 !py-1 text-xs" max={jourDeDate(Date.now())} defaultValue={jourDeDate(lot.dateAchat)} onBlur={(e) => { const d = dateDeJour(e.target.value); if (d !== null) majLot(lot.id, { dateAchat: d }); else e.target.value = jourDeDate(lot.dateAchat); }} />
                   {lot.montantEur != null && <span className="text-doux">importé : {formaterMontant(lot.montantEur, "EUR", 2)}</span>}
                   <button className="bouton-icone" title="Supprimer ce lot" aria-label="Supprimer ce lot" onClick={() => suppr(lot.id)}>
                     <X size={14} />

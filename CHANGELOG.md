@@ -3,6 +3,13 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.30.0] - 2026-12-03
+
+### Ajouté
+- Portefeuille : **date d'acquisition** facultative sur chaque lot (dans le formulaire d'ajout et dans la ligne de chaque lot). Une date dans le futur est refusée.
+- La **courbe de valeur du portefeuille tient compte des dates** : un lot daté n'entre dans la valeur qu'à partir de son achat (les lots sans date restent comptés sur toute la période, comme avant).
+- **Repères d'achat** : une flèche sur la courbe du portefeuille à la date de chaque achat daté, et sur le graphique de l'actif à la date du lot (au prix d'achat saisi).
+
 ## [0.29.1] - 2026-12-02
 
 ### Corrigé

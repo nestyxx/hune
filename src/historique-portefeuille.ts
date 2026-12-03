@@ -57,7 +57,7 @@ export function quantiteA(lots: Position[], tMs: number): number {
       let q = 0;
       for (const m of lot.mouvements) if (m.date <= tMs) q += m.sens === "achat" ? m.quantite : -m.quantite;
       total += Math.max(0, q);
-    } else total += lot.quantite ?? 0;
+    } else if (lot.dateAchat == null || lot.dateAchat <= tMs) total += lot.quantite ?? 0;
   }
   return total;
 }
@@ -104,7 +104,7 @@ export function valeurDansLeTemps(entrees: EntreeHistorique[], bougies: Record<s
     });
     points.push({ temps, valeurEur: total });
   }
-  const quantitesSupposees = entrees.some((e) => e.lots.some((l) => !l.mouvements?.length && (l.quantite ?? 0) > 0));
+  const quantitesSupposees = entrees.some((e) => e.lots.some((l) => !l.mouvements?.length && l.dateAchat == null && (l.quantite ?? 0) > 0));
   // Le graphique commence à la première valeur non nulle (avant vos premiers achats, il n'y a rien à montrer ni de % à calculer).
   const premier = points.findIndex((p) => p.valeurEur > 0);
   return { points: premier < 0 ? [] : points.slice(premier), ignores, quantitesSupposees };

@@ -1,4 +1,4 @@
-import { AreaSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { AreaSeries, ColorType, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fournisseur } from "./donnees";
 import type { Bougie } from "./donnees/types";
@@ -27,6 +27,7 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
   const conteneur = useRef<HTMLDivElement>(null);
   const graphique = useRef<IChartApi | null>(null);
   const serie = useRef<ISeriesApi<"Area"> | null>(null);
+  const marqueurs = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const [bougies, setBougies] = useState<Record<string, Bougie[]>>({});
   const [fin, setFin] = useState(() => Math.floor(Date.now() / 1000));
   const [chargement, setChargement] = useState(false);
@@ -107,6 +108,7 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
     });
     graphique.current = chart;
     serie.current = chart.addSeries(AreaSeries, { lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    marqueurs.current = createSeriesMarkers(serie.current, []);
     chart.subscribeCrosshairMove((param) => {
       const v = param.seriesData.get(serie.current!) as { value?: number } | undefined;
       setSurvol(param.time !== undefined && v?.value != null ? { temps: param.time as number, valeur: v.value } : null);
@@ -115,6 +117,7 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
       chart.remove();
       graphique.current = null;
       serie.current = null;
+      marqueurs.current = null;
     };
   }, []);
 
@@ -134,7 +137,23 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
   // Données.
   useEffect(() => {
     serie.current?.setData(points.map((p) => ({ time: p.temps as UTCTimestamp, value: p.valeur })));
+    // Repères d'achat : un par date d'acquisition saisie, posé sur le premier point de la courbe à cette date ou après.
+    const parPoint = new Map<number, Set<string>>();
+    for (const e of entrees) {
+      for (const lot of e.lots) {
+        if (lot.dateAchat == null || !points.length) continue;
+        const t = lot.dateAchat / 1000;
+        if (t > points[points.length - 1].temps) continue;
+        const point = points.find((p) => p.temps >= t) ?? points[points.length - 1];
+        if (t < points[0].temps && lot.dateAchat < points[0].temps * 1000 - 86400_000) continue; // achat avant le début de la période affichée
+        parPoint.set(point.temps, (parPoint.get(point.temps) ?? new Set()).add(e.symbole.replace(/(USDC|USDT|USD)$/, "")));
+      }
+    }
+    const p = paletteGraphique();
+    const reperes: SeriesMarker<Time>[] = [...parPoint].sort((a, b) => a[0] - b[0]).map(([temps, noms]) => ({ time: temps as UTCTimestamp, position: "belowBar", shape: "arrowUp", color: p.hausse, text: `Achat ${[...noms].join(", ")}` }));
+    marqueurs.current?.setMarkers(reperes);
     graphique.current?.timeScale().fitContent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points]);
 
   return (

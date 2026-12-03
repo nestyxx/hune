@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Actif, Cotation } from "./donnees/types";
-import { agreger, convertirSaisie, devisesDeSaisie, extremesPerformance, repartition, totaux, TRI_PORTEFEUILLE_PAR_DEFAUT, triPortefeuilleValide, valeurLotEur, valeursAuxNiveaux, variationPortefeuille, versDevise, type LignePortefeuille, type Position } from "./portefeuille";
+import { agreger, convertirSaisie, dateDeJour, jourDeDate, niveauxPortefeuille, devisesDeSaisie, extremesPerformance, repartition, totaux, TRI_PORTEFEUILLE_PAR_DEFAUT, triPortefeuilleValide, valeurLotEur, valeursAuxNiveaux, variationPortefeuille, versDevise, type LignePortefeuille, type Position } from "./portefeuille";
 
 describe("variation et extrêmes du portefeuille", () => {
   const ligne = (cle: string, valeurEur: number | null, pnlPct: number | null, pnlEur: number | null) => ({ cle, valeurEur, pnlPct, pnlEur }) as unknown as LignePortefeuille;
@@ -178,5 +178,22 @@ describe("valorisation aux niveaux (TP et stop)", () => {
     const avec = { ...entrees, actifs: { ...entrees.actifs, "yahoo:BBB": { source: "yahoo", symbole: "BBB", nom: "Bbb" } as Actif }, cotations: { ...entrees.cotations, "yahoo:BBB": { symbole: "BBB", prix: 10, variationPct: 0 } as Cotation }, devises: { ...entrees.devises, "yahoo:BBB": "EUR" } };
     const lignes = agreger([{ id: "a", cle: "yahoo:AAA", quantite: 1, objectif: 200 }, { id: "b", cle: "yahoo:BBB", quantite: 10 }], avec);
     expect(valeursAuxNiveaux(lignes)).toEqual({ tpEur: 200 + 100, stopEur: null, nbTp: 1, nbStop: 0 });
+  });
+});
+
+describe("date d'acquisition", () => {
+  it("convertit un jour en minuit local et inversement, refuse le futur", () => {
+    const ms = dateDeJour("2026-12-03", new Date(2026, 11, 4).getTime());
+    expect(ms).toBe(new Date(2026, 11, 3).getTime());
+    expect(jourDeDate(ms as number)).toBe("2026-12-03");
+    expect(dateDeJour("2026-12-05", new Date(2026, 11, 4).getTime())).toBeNull();
+    expect(dateDeJour("")).toBeUndefined();
+    expect(jourDeDate(undefined)).toBe("");
+  });
+
+  it("un lot daté avec un PAMP donne un repère d'achat", () => {
+    const n = niveauxPortefeuille([{ id: "1", cle: "a", quantite: 2, pamp: 50, dateAchat: 1000 }]);
+    expect(n?.mouvements).toEqual([{ date: 1000, sens: "achat", quantite: 2, prix: 50 }]);
+    expect(niveauxPortefeuille([{ id: "1", cle: "a", quantite: 2, pamp: 50 }])?.mouvements).toEqual([]);
   });
 });

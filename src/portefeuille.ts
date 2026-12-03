@@ -28,6 +28,8 @@ export interface Position {
   objectifSaisi?: number;
   stopSaisi?: number;
   plateforme?: string;
+  /** Date d'acquisition (ms, minuit local) d'un lot saisi à la main : avant elle, le lot n'entre pas dans la courbe de valeur ; elle pose un repère d'achat sur les graphiques. */
+  dateAchat?: number;
   /** La quantité a été déduite de `montantEur` (donc approximative). */
   estimee?: boolean;
   /** Achats et ventes à l'origine du lot (import d'un historique de transactions), prix dans la devise de cotation. */
@@ -42,6 +44,21 @@ export interface Mouvement {
   quantite: number;
   /** Prix unitaire hors frais, dans la devise de cotation de l'actif. */
   prix: number;
+}
+
+/** Date d'acquisition (ms) → « AAAA-MM-JJ » pour un champ date ; vide si absente. */
+export function jourDeDate(ms: number | undefined): string {
+  if (ms == null) return "";
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** « AAAA-MM-JJ » → minuit local en ms ; undefined si vide ou mal formée, null si la date est dans le futur. */
+export function dateDeJour(jour: string, maintenant = Date.now()): number | undefined | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(jour.trim());
+  if (!m) return undefined;
+  const ms = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  return Number.isNaN(ms) ? undefined : ms > maintenant ? null : ms;
 }
 
 /** Devise dans laquelle le portefeuille est présenté (les calculs restent en euros, la conversion se fait à l'affichage). */
@@ -92,7 +109,9 @@ export function niveauxPortefeuille(lots: Position[]): NiveauxPortefeuille | nul
   // Un seul lot : son niveau d'achat serait confondu avec le PAMP, on ne le trace pas deux fois.
   const lotsAchat = lots.filter((l) => l.pamp != null && l.quantite && !l.mouvements?.length);
   const achats = lotsAchat.length > 1 || (lotsAchat.length === 1 && lots.length > 1) ? lotsAchat.map((l) => ({ prix: l.pamp!, quantite: l.quantite!, plateforme: l.plateforme })) : [];
-  const mouvements = lots.flatMap((l) => l.mouvements ?? []).sort((a, b) => a.date - b.date);
+  // Un lot saisi à la main avec une date d'acquisition et un PAMP est repéré comme un achat.
+  const datés: Mouvement[] = lots.filter((l) => l.dateAchat != null && l.pamp != null && l.quantite && !l.mouvements?.length).map((l) => ({ date: l.dateAchat!, sens: "achat", quantite: l.quantite!, prix: l.pamp! }));
+  const mouvements = [...lots.flatMap((l) => l.mouvements ?? []), ...datés].sort((a, b) => a.date - b.date);
   return pamp == null && objectif == null && stop == null && !achats.length && !mouvements.length ? null : { pamp, objectif, stop, achats, mouvements };
 }
 
