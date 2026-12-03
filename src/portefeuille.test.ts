@@ -193,7 +193,7 @@ describe("date d'acquisition", () => {
 
   it("un lot daté avec un PAMP donne un repère d'achat", () => {
     const n = niveauxPortefeuille([{ id: "1", cle: "a", quantite: 2, pamp: 50, dateAchat: 1000 }]);
-    expect(n?.mouvements).toEqual([{ date: 1000, sens: "achat", quantite: 2, prix: 50 }]);
+    expect(n?.mouvements).toEqual([{ date: 1000, sens: "achat", quantite: 2, prix: 50, jour: true }]);
     expect(niveauxPortefeuille([{ id: "1", cle: "a", quantite: 2, pamp: 50 }])?.mouvements).toEqual([]);
   });
 });

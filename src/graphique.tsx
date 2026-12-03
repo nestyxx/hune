@@ -30,7 +30,7 @@ import { CalqueDessins } from "./dessins-calque";
 import { arrondirPrix, formaterPrix, precisionGraphique } from "./format";
 import { heikinAshi } from "./indicateurs/heikinashi";
 import { bollinger, ema, macd, rsi, sma, stochastique, type Serie } from "./indicateurs/indicateurs";
-import type { NiveauxPortefeuille } from "./portefeuille";
+import { jourLocalNum, jourUtcNum, type NiveauxPortefeuille } from "./portefeuille";
 import { paletteGraphique, type ThemeResolu } from "./theme";
 import type { ReperesAnalyse } from "./notifications/technique";
 
@@ -507,18 +507,37 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       if (niv.stop != null) niveau(niv.stop, "SL", p.baisse, LineStyle.LargeDashed, "stop");
       for (const a of niv.achats) niveau(a.prix, a.plateforme ? `Achat · ${a.plateforme}` : "Achat", p.texte, LineStyle.Dotted);
       // Chaque transaction est posée sur la bougie qui la contient (la dernière bougie ouverte avant l'instant de l'ordre).
+      // Un lot daté à la main n'a pas d'heure : il va sur la première bougie du jour de l'achat (jour calendaire, pas d'instant).
+      // Plusieurs repères sur la même bougie (même sens) sont fusionnés en un seul.
+      const parBougie = new Map<string, { time: number; achat: boolean; prix: string[] }>();
       for (const m of niv.mouvements) {
-        const t = m.date / 1000;
-        if (t < b[0].temps) continue;
-        let bas = 0;
-        let haut = b.length - 1;
-        while (bas < haut) {
-          const milieu = (bas + haut + 1) >> 1;
-          if (b[milieu].temps <= t) bas = milieu;
-          else haut = milieu - 1;
+        let idx = -1;
+        if (m.jour) {
+          const jour = jourLocalNum(m.date);
+          if (jour > jourUtcNum(b[b.length - 1].temps * 1000)) continue;
+          idx = b.findIndex((x) => jourUtcNum(x.temps * 1000) >= jour);
+          if (idx === 0 && jour < jourUtcNum(b[0].temps * 1000)) continue;
+        } else {
+          const t = m.date / 1000;
+          if (t < b[0].temps) continue;
+          let bas = 0;
+          let haut = b.length - 1;
+          while (bas < haut) {
+            const milieu = (bas + haut + 1) >> 1;
+            if (b[milieu].temps <= t) bas = milieu;
+            else haut = milieu - 1;
+          }
+          idx = bas;
         }
+        if (idx < 0) continue;
         const achat = m.sens === "achat";
-        reperes.push({ time: b[bas].temps as UTCTimestamp, position: achat ? "belowBar" : "aboveBar", shape: achat ? "arrowUp" : "arrowDown", color: achat ? p.hausse : p.baisse, text: `${achat ? "Achat" : "Vente"} ${formaterPrix(m.prix)}` });
+        const cle = `${b[idx].temps}|${achat}`;
+        const g = parBougie.get(cle) ?? { time: b[idx].temps, achat, prix: [] };
+        g.prix.push(formaterPrix(m.prix));
+        parBougie.set(cle, g);
+      }
+      for (const g of [...parBougie.values()].sort((x, y) => x.time - y.time)) {
+        reperes.push({ time: g.time as UTCTimestamp, position: g.achat ? "belowBar" : "aboveBar", shape: g.achat ? "arrowUp" : "arrowDown", color: g.achat ? p.hausse : p.baisse, text: `${g.achat ? "Achat" : "Vente"} ${g.prix.join(" · ")}` });
       }
     }
     // --- Analyse technique : supports, résistances et scénario choisi ---

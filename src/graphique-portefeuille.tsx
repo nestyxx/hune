@@ -4,7 +4,7 @@ import { fournisseur } from "./donnees";
 import type { Bougie } from "./donnees/types";
 import { classePct, formaterMontant, formaterPct } from "./format";
 import { PERIODES_PORTEFEUILLE, recupererBougies, specPeriode, valeurDansLeTemps, type EntreeHistorique, type PeriodePortefeuille } from "./historique-portefeuille";
-import { versDevise, type DeviseAffichage } from "./portefeuille";
+import { jourLocalNum, jourUtcNum, versDevise, type DeviseAffichage } from "./portefeuille";
 import { paletteGraphique, type ThemeResolu } from "./theme";
 
 interface Props {
@@ -142,10 +142,10 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
     for (const e of entrees) {
       for (const lot of e.lots) {
         if (lot.dateAchat == null || !points.length) continue;
-        const t = lot.dateAchat / 1000;
-        if (t > points[points.length - 1].temps) continue;
-        const point = points.find((p) => p.temps >= t) ?? points[points.length - 1];
-        if (t < points[0].temps && lot.dateAchat < points[0].temps * 1000 - 86400_000) continue; // achat avant le début de la période affichée
+        const jour = jourLocalNum(lot.dateAchat);
+        if (jour > jourUtcNum(points[points.length - 1].temps * 1000)) continue;
+        const point = points.find((p) => jourUtcNum(p.temps * 1000) >= jour);
+        if (!point || (point === points[0] && jour < jourUtcNum(points[0].temps * 1000))) continue; // achat avant le début de la courbe
         parPoint.set(point.temps, (parPoint.get(point.temps) ?? new Set()).add(e.symbole.replace(/(USDC|USDT|USD)$/, "")));
       }
     }

@@ -3,6 +3,12 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.30.1] - 2026-12-03
+
+### Corrigé
+- Repères d'achat décalés d'un jour : un lot daté du 3 décembre apparaissait sur la bougie du 2 (les bougies journalières des cryptos s'ouvrent à 00:00 UTC, soit la veille en heure de Paris). La date d'un lot est maintenant comparée en jours calendaires, sur le graphique de l'actif comme sur la courbe de valeur du portefeuille (le lot entre dans la valeur le jour même de l'achat).
+- Plusieurs achats sur la même bougie sont regroupés en un seul repère (« Achat 53 110 · 52 185 ») au lieu de flèches qui se chevauchent.
+
 ## [0.30.0] - 2026-12-03
 
 ### Ajouté

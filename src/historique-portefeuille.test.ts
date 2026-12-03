@@ -8,10 +8,10 @@ const lot = (p: Partial<Position>): Position => ({ id: "x", cle: "binance:A", ..
 const entree = (cle: string, devise: string | null, lots: Position[]): EntreeHistorique => ({ cle, source: "binance", symbole: cle.toUpperCase(), devise, lots });
 
 describe("quantiteA", () => {
-  it("un lot daté n'est compté qu'à partir de sa date d'acquisition", () => {
-    const l = lot({ quantite: 2, dateAchat: 1000 });
-    expect(quantiteA([l], 999)).toBe(0);
-    expect(quantiteA([l], 1000)).toBe(2);
+  it("la date est un jour calendaire : la bougie journalière du jour d'achat (00:00 UTC) compte, celle de la veille non", () => {
+    const l = lot({ quantite: 2, dateAchat: new Date(2026, 11, 3).getTime() }); // 3 décembre, minuit local
+    expect(quantiteA([l], Date.UTC(2026, 11, 2))).toBe(0);
+    expect(quantiteA([l], Date.UTC(2026, 11, 3))).toBe(2);
   });
   it("lot sans historique : la quantité actuelle, constante", () => {
     expect(quantiteA([lot({ quantite: 2 }), lot({ quantite: 1 })], 0)).toBe(3);

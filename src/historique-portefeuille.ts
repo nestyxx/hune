@@ -1,6 +1,6 @@
 import type { Profondeur } from "./donnees/historique";
 import type { Bougie, Intervalle, SourceId } from "./donnees/types";
-import type { Position } from "./portefeuille";
+import { jourLocalNum, jourUtcNum, type Position } from "./portefeuille";
 
 /**
  * Valeur du portefeuille dans le temps, reconstituée localement : pour chaque actif, quantité détenue × cours de clôture
@@ -57,7 +57,7 @@ export function quantiteA(lots: Position[], tMs: number): number {
       let q = 0;
       for (const m of lot.mouvements) if (m.date <= tMs) q += m.sens === "achat" ? m.quantite : -m.quantite;
       total += Math.max(0, q);
-    } else if (lot.dateAchat == null || lot.dateAchat <= tMs) total += lot.quantite ?? 0;
+    } else if (lot.dateAchat == null || jourUtcNum(tMs) >= jourLocalNum(lot.dateAchat)) total += lot.quantite ?? 0;
   }
   return total;
 }
