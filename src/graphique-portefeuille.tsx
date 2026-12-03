@@ -22,12 +22,26 @@ interface Props {
 const DUREE_CACHE_MS = 5 * 60_000;
 const cache = new Map<string, { quand: number; bougies: Bougie[] }>();
 
+/** Un achat daté, tel qu'il est détaillé dans la bulle au survol d'un repère. */
+interface AchatRepere {
+  symbole: string;
+  quantite: number;
+  /** Prix et montant tels que saisis (devise de saisie si elle diffère de la cotation), déjà formatés ; vides sans PAMP. */
+  prix: string;
+  montant: string;
+  jour: string;
+}
+
+const montantDevise = (v: number, devise: string | null, decimales: number) => (devise === "EUR" || devise === "USD" ? formaterMontant(v, devise, decimales) : `${v.toLocaleString("fr-FR", { maximumFractionDigits: decimales })}${devise ? ` ${devise}` : ""}`);
+
 /** Évolution de la valeur du portefeuille sur la période choisie, avec survol (valeur et variation depuis le début). */
 export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPeriode, theme }: Props) {
   const conteneur = useRef<HTMLDivElement>(null);
   const graphique = useRef<IChartApi | null>(null);
   const serie = useRef<ISeriesApi<"Area"> | null>(null);
   const marqueurs = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
+  const achatsParPoint = useRef<Map<number, AchatRepere[]>>(new Map());
+  const [bulle, setBulle] = useState<{ x: number; y: number; achats: AchatRepere[] } | null>(null);
   const [bougies, setBougies] = useState<Record<string, Bougie[]>>({});
   const [fin, setFin] = useState(() => Math.floor(Date.now() / 1000));
   const [chargement, setChargement] = useState(false);
@@ -112,6 +126,8 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
     chart.subscribeCrosshairMove((param) => {
       const v = param.seriesData.get(serie.current!) as { value?: number } | undefined;
       setSurvol(param.time !== undefined && v?.value != null ? { temps: param.time as number, valeur: v.value } : null);
+      const achats = param.time !== undefined && param.point ? achatsParPoint.current.get(param.time as number) : undefined;
+      setBulle(achats && param.point ? { x: param.point.x, y: param.point.y, achats } : null);
     });
     return () => {
       chart.remove();
@@ -138,7 +154,8 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
   useEffect(() => {
     serie.current?.setData(points.map((p) => ({ time: p.temps as UTCTimestamp, value: p.valeur })));
     // Repères d'achat : un par date d'acquisition saisie, posé sur le premier point de la courbe à cette date ou après.
-    const parPoint = new Map<number, Set<string>>();
+    // Un point sur la courbe ; le détail (actif, quantité, prix, montant) s'affiche dans une bulle au survol.
+    const parPoint = new Map<number, AchatRepere[]>();
     for (const e of entrees) {
       for (const lot of e.lots) {
         if (lot.dateAchat == null || !points.length) continue;
@@ -146,11 +163,22 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
         if (jour > jourUtcNum(points[points.length - 1].temps * 1000)) continue;
         const point = points.find((p) => jourUtcNum(p.temps * 1000) >= jour);
         if (!point || (point === points[0] && jour < jourUtcNum(points[0].temps * 1000))) continue; // achat avant le début de la courbe
-        parPoint.set(point.temps, (parPoint.get(point.temps) ?? new Set()).add(e.symbole.replace(/(USDC|USDT|USD)$/, "")));
+        const devisePrix = lot.devisePrix ?? e.devise;
+        const pamp = lot.devisePrix ? lot.pampSaisi : lot.pamp;
+        const q = lot.quantite ?? 0;
+        const achat: AchatRepere = {
+          symbole: e.symbole.replace(/(USDC|USDT|USD)$/, ""),
+          quantite: q,
+          prix: pamp != null ? montantDevise(pamp, devisePrix, pamp < 10 ? 4 : 2) : "",
+          montant: pamp != null && q ? montantDevise(pamp * q, devisePrix, 0) : "",
+          jour: new Date(lot.dateAchat).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }),
+        };
+        parPoint.set(point.temps, [...(parPoint.get(point.temps) ?? []), achat]);
       }
     }
+    achatsParPoint.current = parPoint;
     const p = paletteGraphique();
-    const reperes: SeriesMarker<Time>[] = [...parPoint].sort((a, b) => a[0] - b[0]).map(([temps, noms]) => ({ time: temps as UTCTimestamp, position: "belowBar", shape: "arrowUp", color: p.hausse, text: `Achat ${[...noms].join(", ")}` }));
+    const reperes: SeriesMarker<Time>[] = [...parPoint.keys()].sort((a, b) => a - b).map((temps) => ({ time: temps as UTCTimestamp, position: "inBar", shape: "circle", color: p.accent, size: 0.9 }));
     marqueurs.current?.setMarkers(reperes);
     graphique.current?.timeScale().fitContent();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,6 +210,20 @@ export function GraphiquePortefeuille({ entrees, taux, devise, periode, surPerio
       </div>
       <div className="relative">
         <div ref={conteneur} className="h-[230px]" />
+        {bulle && (
+          <div className={`pointer-events-none absolute z-20 w-max max-w-[240px] rounded-xl border border-ligne bg-carte px-3 py-2 text-xs shadow-lg ${bulle.y > 90 * bulle.achats.length ? "-translate-y-full" : ""}`} style={{ left: Math.min(Math.max(bulle.x - 120, 4), Math.max(4, (conteneur.current?.clientWidth ?? 400) - 244)), top: bulle.y > 90 * bulle.achats.length ? bulle.y - 14 : bulle.y + 16 }}>
+            {bulle.achats.map((a, i) => (
+              <div key={i} className={i > 0 ? "mt-1.5 border-t border-ligne pt-1.5" : ""}>
+                <div className="font-semibold text-texte">Achat {a.symbole}</div>
+                <div className="text-doux">
+                  {a.jour} · {a.quantite.toLocaleString("fr-FR", { maximumFractionDigits: 8 })}
+                  {a.prix && ` à ${a.prix}`}
+                </div>
+                {a.montant && <div className="text-doux">≈ {a.montant} investis</div>}
+              </div>
+            ))}
+          </div>
+        )}
         {enCours && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-carte/70 text-sm text-doux" role="status">
             <div className="chargeur" />

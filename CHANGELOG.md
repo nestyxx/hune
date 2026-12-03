@@ -3,6 +3,12 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.31.0] - 2026-12-03
+
+### Modifié
+- Onglet Marché : l'**analyse par IA passe en bas de la page**, après les chiffres, la capitalisation et les tuiles. C'est un long texte, le reste se lit d'abord.
+- Courbe du portefeuille : les flèches d'achat sont remplacées par un **point sur la courbe**, avec une **bulle au survol** qui détaille chaque achat : actif, date, quantité, prix d'achat (dans la devise saisie) et montant investi. Plusieurs achats du même jour sont listés dans la même bulle.
+
 ## [0.30.1] - 2026-12-03
 
 ### Corrigé
