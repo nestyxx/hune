@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.32.0] - 2026-12-04
+
+### Ajouté
+- Graphique : **règle de mesure**, comme sur TradingView. Maintenez **Maj** et glissez d'un point à un autre (ou cliquez sur l'icône règle de la barre d'outils, puis glissez ou faites deux clics) : un rectangle vert (hausse) ou rouge (baisse) apparaît avec une bulle qui donne l'**écart de prix**, la **variation en %**, le **nombre de bougies** et la **durée**. L'aimant cale les points sur les plus hauts, plus bas, ouvertures et clôtures. Un clic ou Échap efface la mesure ; rien n'est enregistré.
+
 ## [0.31.0] - 2026-12-03
 
 ### Modifié

@@ -65,6 +65,31 @@ export function tempsDepuisIndice(temps: number[], indice: number, pas: number):
   return Math.round(temps[bas] + (indice - bas) * (temps[bas + 1] - temps[bas]));
 }
 
+/** Mesure entre deux points du graphique (outil règle) : écart de prix, variation en %, nombre de bougies et durée. */
+export interface Mesure {
+  delta: number;
+  /** Variation en % par rapport au point de départ (null si le départ vaut 0). */
+  pct: number | null;
+  barres: number;
+  secondes: number;
+}
+
+export function mesurer(a: PointDessin, b: PointDessin, pas: number): Mesure {
+  return { delta: b.prix - a.prix, pct: a.prix !== 0 ? ((b.prix - a.prix) / Math.abs(a.prix)) * 100 : null, barres: pas > 0 ? Math.round((b.temps - a.temps) / pas) : 0, secondes: b.temps - a.temps };
+}
+
+/** Durée lisible : « 45 min », « 3 h 15 min », « 5 j 22 h », « 2 j » (valeur absolue). */
+export function dureeCourte(secondes: number): string {
+  const s = Math.abs(Math.round(secondes));
+  const min = Math.floor(s / 60);
+  if (min < 1) return "0 min";
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
+  const j = Math.floor(h / 24);
+  return h % 24 ? `${j} j ${h % 24} h` : `${j} j`;
+}
+
 /** Distance (px) d'un point à un segment. */
 export function distanceSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
   const dx = x2 - x1;

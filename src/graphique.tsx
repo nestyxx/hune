@@ -17,7 +17,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
-import { AlignJustify, ArrowUpRight, Bell, Eraser, Magnet, Maximize2, MousePointer2, Minus, Pencil, Settings, Trash2, TrendingUp } from "lucide-react";
+import { AlignJustify, ArrowUpRight, Bell, Eraser, Magnet, Maximize2, MousePointer2, Minus, Pencil, Ruler, Settings, Trash2, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MenuFlottant, useMenuVisible } from "./menu-visible";
 import { PERIODES_VARIATION, type Alerte } from "./alertes/moteur";
@@ -153,7 +153,7 @@ interface Props {
   surSommets: (v: boolean) => void;
 }
 
-type Outil = "curseur" | TypeDessin | "gomme";
+type Outil = "curseur" | TypeDessin | "gomme" | "mesure";
 const OUTILS: { id: TypeDessin; icone: typeof Minus; aide: string }[] = [
   { id: "horizontale", icone: Minus, aide: LIBELLE_DESSIN.horizontale + " : un clic" },
   { id: "tendance", icone: TrendingUp, aide: LIBELLE_DESSIN.tendance + " : deux clics (ou glisser)" },
@@ -293,7 +293,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         bougies: () => donnees.current,
         couleurs: () => {
           const c = paletteGraphique();
-          return { trait: c.accent, texte: c.texte, fond: c.fond };
+          return { trait: c.accent, texte: c.texte, fond: c.fond, hausse: c.hausse, baisse: c.baisse };
         },
         formater: formaterPrix,
       });
@@ -712,6 +712,13 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         calque.current.actualiser();
       }
     };
+    /** Règle en cours : premier point, second point suivant la souris ; `figee` une fois terminée. */
+    let regle: { a: PointDessin; b: PointDessin; xDepart: number; yDepart: number; relache: boolean; figee: boolean } | null = null;
+    const montrerRegle = () => {
+      if (!calque.current) return;
+      calque.current.mesure = regle ? { a: regle.a, b: regle.b } : null;
+      calque.current.actualiser();
+    };
     let bloque = false; // le « pointerdown » a été pris en charge : la souris/le toucher qui suit ne doit pas non plus atteindre le graphique
 
     const finir = () => {
@@ -733,6 +740,24 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       const { x, y } = local(e);
       if (!dansPrix(x, y)) return;
       const o = outilRef.current;
+      // Règle : outil dédié ou Maj + clic. Un clic ordinaire efface la mesure figée.
+      if (o === "mesure" || (o === "curseur" && e.shiftKey) || (regle && !regle.figee)) {
+        bloque = true;
+        e.stopPropagation();
+        const pt = ancrage(x, y);
+        if (!pt) return;
+        if (regle && !regle.figee) {
+          regle.b = pt; // second clic : la mesure est terminée
+          regle.figee = true;
+          if (o === "mesure") setOutil("curseur");
+        } else regle = { a: pt, b: pt, xDepart: x, yDepart: y, relache: false, figee: false };
+        montrerRegle();
+        return;
+      }
+      if (regle?.figee) {
+        regle = null;
+        montrerRegle();
+      }
       if (o === "gomme") {
         bloque = true;
         e.stopPropagation();
@@ -778,6 +803,14 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
 
     const bouge = (e: PointerEvent) => {
       const { x, y } = local(e);
+      if (regle && !regle.figee) {
+        const pt = dansPrix(x, y) ? ancrage(x, y) : null;
+        if (pt) {
+          regle.b = pt;
+          montrerRegle();
+        }
+        return;
+      }
       if (deplace) {
         if (!deplace.bouge && Math.hypot(x - (deplace.pxDepart?.x ?? x), y - (deplace.pxDepart?.y ?? y)) < 4) return;
         deplace.bouge = true;
@@ -809,7 +842,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       }
       const o = outilRef.current;
       const dans = dansPrix(x, y) && !surimpression(e);
-      if (ancre.current && dans && o !== "curseur" && o !== "gomme") {
+      if (ancre.current && dans && o !== "curseur" && o !== "gomme" && o !== "mesure") {
         const pt = ancrage(x, y);
         if (pt && calque.current) {
           calque.current.brouillon = { id: "brouillon", type: o, a: ancre.current.point, b: pt };
@@ -853,13 +886,22 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
           rappels.current.surDeplacerAlerte(g.id, prix, dernier != null && prix < dernier ? "en-dessous" : "au-dessus");
         }
       }
+      if (regle && !regle.figee && !regle.relache) {
+        // Glisser-déposer : si la souris a bougé, la mesure est terminée ; sinon elle attend le second clic.
+        regle.relache = true;
+        const { x, y } = local(e);
+        if (Math.hypot(x - regle.xDepart, y - regle.yDepart) > 8) {
+          regle.figee = true;
+          if (outilRef.current === "mesure") setOutil("curseur");
+        }
+      }
       const an = ancre.current;
       if (an && !an.relache) {
         // Glisser-déposer : si la souris a bougé entre l'appui et le relâchement, le tracé est terminé ; sinon il attend le second clic.
         an.relache = true;
         const { x, y } = local(e);
         const o = outilRef.current;
-        if (Math.hypot(x - an.xDepart, y - an.yDepart) > 8 && o !== "curseur" && o !== "gomme") {
+        if (Math.hypot(x - an.xDepart, y - an.yDepart) > 8 && o !== "curseur" && o !== "gomme" && o !== "mesure") {
           const pt = ancrage(x, y);
           if (pt) poser(o, an.point, pt);
         }
@@ -883,6 +925,10 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     };
     const touche = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (regle) {
+        regle = null;
+        montrerRegle();
+      }
       if (deplace) {
         deplace = null; // le tracé revient où il était
         if (calque.current) {
@@ -923,6 +969,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     ancre.current = null;
     if (calque.current) {
       calque.current.brouillon = null;
+      calque.current.mesure = null;
       calque.current.survol = null;
       calque.current.actualiser();
     }
@@ -1042,6 +1089,9 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
               <Icone size={14} />
             </button>
           ))}
+          <button className="puce !px-2" aria-pressed={outil === "mesure"} title="Règle : mesurer l'écart entre deux points (raccourci : Maj + glisser)" aria-label="Règle" onClick={() => setOutil(outil === "mesure" ? "curseur" : "mesure")}>
+            <Ruler size={14} />
+          </button>
           <button className="puce !px-2" aria-pressed={outil === "gomme"} title="Gomme : cliquez sur un tracé pour le supprimer" aria-label="Gomme" onClick={() => setOutil(outil === "gomme" ? "curseur" : "gomme")}>
             <Eraser size={14} />
           </button>
@@ -1076,7 +1126,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         </div>
         {outil !== "curseur" && (
           <div className="pointer-events-none absolute left-1/2 top-10 z-10 -translate-x-1/2 rounded-full border border-ligne bg-carte px-3 py-1 text-xs text-doux shadow-sm">
-            {outil === "gomme" ? "Cliquez sur un tracé pour le supprimer" : OUTILS.find((o) => o.id === outil)?.aide} · Échap pour {outil === "gomme" ? "terminer" : "annuler"}
+            {outil === "gomme" ? "Cliquez sur un tracé pour le supprimer" : outil === "mesure" ? "Règle : glissez d'un point à un autre (ou deux clics)" : OUTILS.find((o) => o.id === outil)?.aide} · Échap pour {outil === "gomme" ? "terminer" : "annuler"}
           </div>
         )}
         {/* Légende OHLC (à gauche) et commandes du graphique (à droite) dans une même rangée en surimpression : la légende passe à la ligne au lieu d'être recouverte. */}

@@ -1,7 +1,7 @@
 import type { IChartApi, ISeriesApi, ISeriesPrimitive, Logical, SeriesAttachedParameter, SeriesType, Time } from "lightweight-charts";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import type { Bougie } from "./donnees/types";
-import { distanceSegment, indiceDepuisTemps, NIVEAUX_FIBONACCI, prixFibonacci, prolongement, type Dessin } from "./dessins";
+import { distanceSegment, dureeCourte, indiceDepuisTemps, mesurer, NIVEAUX_FIBONACCI, prixFibonacci, prolongement, type Dessin, type PointDessin } from "./dessins";
 import { detecterSommets, fenetreSommets } from "./sommets";
 
 /** Couleurs des niveaux de Fibonacci (0 → 1). */
@@ -15,7 +15,7 @@ export interface Sources {
   pas: () => number;
   /** Bougies chargées (pour les valeurs aux sommets et aux creux). */
   bougies: () => Bougie[];
-  couleurs: () => { trait: string; texte: string; fond: string };
+  couleurs: () => { trait: string; texte: string; fond: string; hausse: string; baisse: string };
   formater: (prix: number) => string;
 }
 
@@ -35,6 +35,8 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
   dessins: Dessin[] = [];
   /** Tracé en cours de création (second point suivant la souris). */
   brouillon: Dessin | null = null;
+  /** Mesure en cours ou figée (règle, Maj + glisser) : jamais enregistrée, effacée au clic suivant. */
+  mesure: { a: PointDessin; b: PointDessin } | null = null;
   /** Tracé survolé (gomme) : mis en évidence. */
   survol: string | null = null;
   /** Affiche la valeur des plus hauts et plus bas dominants (à la ProRealTime). */
@@ -152,6 +154,7 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
       }
       c.restore();
       this.dessinerSommets(c, largeur, coul);
+      this.dessinerMesure(c, largeur, mediaSize.height, coul);
     });
   }
 
@@ -192,6 +195,70 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
       c.strokeText(texte, x, yTexte);
       c.fillText(texte, x, yTexte);
     }
+    c.restore();
+  }
+
+  /** Règle à la TradingView : rectangle teinté (vert si hausse, rouge si baisse), flèche, et bulle « écart (pourcentage) · bougies · durée ». */
+  private dessinerMesure(c: CanvasRenderingContext2D, largeur: number, hauteur: number, coul: { texte: string; fond: string; hausse: string; baisse: string }) {
+    const m = this.mesure;
+    if (!m) return;
+    const x1 = this.x(m.a.temps);
+    const x2 = this.x(m.b.temps);
+    const y1 = this.y(m.a.prix);
+    const y2 = this.y(m.b.prix);
+    if (x1 == null || x2 == null || y1 == null || y2 == null) return;
+    const r = mesurer(m.a, m.b, this.src.pas());
+    const couleur = r.delta >= 0 ? coul.hausse : coul.baisse;
+    c.save();
+    c.setLineDash([]);
+    c.fillStyle = couleur;
+    c.globalAlpha = 0.14;
+    c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    c.globalAlpha = 1;
+    c.strokeStyle = couleur;
+    c.lineWidth = 1;
+    c.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    // Flèche verticale (écart de prix) au milieu du rectangle, et horizontale (durée) à mi-hauteur.
+    const xm = (x1 + x2) / 2;
+    const ym = (y1 + y2) / 2;
+    const fleche = (xa: number, ya: number, xb: number, yb: number) => {
+      c.beginPath();
+      c.moveTo(xa, ya);
+      c.lineTo(xb, yb);
+      const ang = Math.atan2(yb - ya, xb - xa);
+      for (const d of [-0.5, 0.5]) {
+        c.moveTo(xb, yb);
+        c.lineTo(xb - 7 * Math.cos(ang + d), yb - 7 * Math.sin(ang + d));
+      }
+      c.stroke();
+    };
+    c.lineWidth = 1.5;
+    if (Math.abs(y2 - y1) > 12) fleche(xm, y1, xm, y2);
+    if (Math.abs(x2 - x1) > 12) fleche(x1, ym, x2, ym);
+    // Bulle de résultat, au-dessus du point d'arrivée (sous lui si la mesure descend), gardée dans le graphique.
+    const signe = r.delta >= 0 ? "+" : "−";
+    const l1 = `${signe}${this.src.formater(Math.abs(r.delta))}${r.pct != null ? ` (${signe}${Math.abs(r.pct).toFixed(2).replace(".", ",")} %)` : ""}`;
+    const l2 = `${Math.abs(r.barres)} bougie${Math.abs(r.barres) > 1 ? "s" : ""} · ${dureeCourte(r.secondes)}`;
+    c.font = "600 12px Figtree, system-ui, sans-serif";
+    const w = Math.max(c.measureText(l1).width, (c.font = "11px Figtree, system-ui, sans-serif", c.measureText(l2).width)) + 16;
+    const h = 38;
+    const sousLeCurseur = r.delta < 0;
+    let bx = Math.min(Math.max(xm - w / 2, 4), largeur - w - 4);
+    let by = sousLeCurseur ? Math.max(y1, y2) + 8 : Math.min(y1, y2) - h - 8;
+    by = Math.min(Math.max(by, 4), hauteur - h - 4);
+    bx = Math.round(bx);
+    by = Math.round(by);
+    c.fillStyle = couleur;
+    c.beginPath();
+    c.roundRect(bx, by, w, h, 6);
+    c.fill();
+    c.fillStyle = "#ffffff";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "600 12px Figtree, system-ui, sans-serif";
+    c.fillText(l1, bx + w / 2, by + 12);
+    c.font = "11px Figtree, system-ui, sans-serif";
+    c.fillText(l2, bx + w / 2, by + 27);
     c.restore();
   }
 
