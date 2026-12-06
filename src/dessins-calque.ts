@@ -20,11 +20,12 @@ export interface Sources {
 }
 
 /** Icône d'une ligne horizontale du graphique (alerte, portefeuille, analyse). */
-export type IconeLigne = "achat" | "pamp" | "tp" | "sl" | "alerte" | "alerte-ok" | "support" | "resistance" | "zone" | "invalidation" | "objectif";
+export type IconeLigne = "achat" | "vente" | "pamp" | "tp" | "sl" | "alerte" | "alerte-ok" | "support" | "resistance" | "zone" | "invalidation" | "objectif";
 
 /** Pictogrammes sur une grille de 24 × 24, tracés au trait (même esprit que les icônes de l'interface). */
 export const GLYPHES: Record<IconeLigne, string> = {
   achat: "M12 19V5 M5 12l7-7 7 7",
+  vente: "M12 5v14 M5 12l7 7 7-7",
   pamp: "M5 9h14 M5 15h14",
   tp: "M5 21V4 M5 4h13l-3 4 3 4H5",
   sl: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
@@ -47,12 +48,29 @@ export interface RepereLigne {
   detail?: string;
 }
 
-/** Pastille posée au dernier rendu : sert à retrouver celle qui est sous la souris. */
+/** Pastille posée au dernier rendu : sert à retrouver celle qui est sous la souris. Plusieurs lignes très proches se regroupent en une pastille. */
 export interface PastilleLigne {
   x: number;
   y: number;
   prix: number;
   repere: RepereLigne;
+  /** Toutes les lignes de la pastille (la première, `repere`, donne l'icône et la couleur). */
+  groupe: { repere: RepereLigne; prix: number }[];
+}
+
+/** Achat ou vente posé sur une bougie : pastille sans texte, dont l'info-bulle détaille les transactions. */
+export interface RepereBougie {
+  temps: number;
+  achat: boolean;
+  couleur: string;
+  titre: string;
+  detail: string;
+}
+
+export interface PastilleBougie {
+  x: number;
+  y: number;
+  repere: RepereBougie;
 }
 
 const RAYON_PASTILLE = 9;
@@ -78,6 +96,9 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
   /** Lignes de prix représentées par une pastille-icône au bord droit (leur texte n'est affiché qu'au survol). */
   reperes: RepereLigne[] = [];
   private pastilles: PastilleLigne[] = [];
+  /** Achats et ventes du portefeuille, posés sur les bougies. */
+  reperesBougies: RepereBougie[] = [];
+  private pastillesBougies: PastilleBougie[] = [];
   /** Tracé survolé (gomme) : mis en évidence. */
   survol: string | null = null;
   /** Affiche la valeur des plus hauts et plus bas dominants (à la ProRealTime). */
@@ -197,6 +218,7 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
       this.dessinerSommets(c, largeur, coul);
       this.dessinerMesure(c, largeur, mediaSize.height, coul);
       this.dessinerPastilles(c, largeur, mediaSize.height, coul);
+      this.dessinerReperesBougies(c, largeur, mediaSize.height, coul);
     });
   }
 
@@ -254,47 +276,99 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
     return meilleure;
   }
 
+  /** Pastille d'achat ou de vente sous le point (px, py), s'il y en a une. */
+  pastilleBougiePres(px: number, py: number): PastilleBougie | null {
+    return this.pastillesBougies.find((p) => Math.hypot(px - p.x, py - p.y) <= RAYON_PASTILLE + 2) ?? null;
+  }
+
+  private pastille(c: CanvasRenderingContext2D, x: number, y: number, couleur: string, icone: IconeLigne, fond: string, rayon = RAYON_PASTILLE) {
+    c.beginPath();
+    c.arc(x, y, rayon, 0, Math.PI * 2);
+    c.fillStyle = couleur;
+    c.fill();
+    c.lineWidth = 1.5;
+    c.strokeStyle = fond;
+    c.stroke();
+    c.save();
+    c.translate(x - rayon * 0.72, y - rayon * 0.72);
+    c.scale((rayon * 1.44) / 24, (rayon * 1.44) / 24);
+    c.lineWidth = 2.6;
+    c.strokeStyle = "#ffffff";
+    c.stroke(new Path2D(GLYPHES[icone]));
+    c.restore();
+  }
+
   /**
-   * Une pastille ronde à la couleur de la ligne, avec son icône, au bord droit du graphique. Deux lignes proches se rangent
-   * en colonnes vers la gauche au lieu de se recouvrir.
+   * Une pastille ronde à la couleur de la ligne, avec son icône, au bord droit du graphique : toutes dans la même colonne.
+   * Les lignes à moins de deux pastilles les unes des autres se regroupent en une seule, avec un compteur.
    */
   private dessinerPastilles(c: CanvasRenderingContext2D, largeur: number, hauteur: number, coul: { fond: string }) {
     this.pastilles = [];
-    const visibles: PastilleLigne[] = [];
+    const lignes: { y: number; prix: number; repere: RepereLigne }[] = [];
     for (const r of this.reperes) {
       const prix = r.ligne.options().price;
       const y = this.y(prix);
       if (y == null || y < RAYON_PASTILLE || y > hauteur - RAYON_PASTILLE) continue;
-      visibles.push({ x: 0, y, prix, repere: r });
+      lignes.push({ y, prix, repere: r });
     }
-    visibles.sort((a, b) => a.y - b.y);
-    const colonnes: PastilleLigne[][] = [];
-    for (const p of visibles) {
-      let k = 0;
-      while ((colonnes[k] ?? []).some((q) => Math.abs(q.y - p.y) < RAYON_PASTILLE * 2 + 2)) k++;
-      (colonnes[k] ??= []).push(p);
-      p.x = largeur - RAYON_PASTILLE - 6 - k * (RAYON_PASTILLE * 2 + 3);
+    lignes.sort((a, b) => a.y - b.y);
+    const x = largeur - RAYON_PASTILLE - 6;
+    let courant: { y: number; prix: number; repere: RepereLigne }[] = [];
+    const clore = () => {
+      if (!courant.length) return;
+      const y = courant.reduce((s, l) => s + l.y, 0) / courant.length;
+      this.pastilles.push({ x, y, prix: courant[0].prix, repere: courant[0].repere, groupe: courant.map((l) => ({ repere: l.repere, prix: l.prix })) });
+      courant = [];
+    };
+    for (const l of lignes) {
+      if (courant.length && l.y - courant[courant.length - 1].y >= RAYON_PASTILLE * 2 + 2) clore();
+      courant.push(l);
     }
+    clore();
     c.save();
     c.setLineDash([]);
     c.lineCap = "round";
     c.lineJoin = "round";
-    for (const p of visibles) {
-      c.beginPath();
-      c.arc(p.x, p.y, RAYON_PASTILLE, 0, Math.PI * 2);
-      c.fillStyle = p.repere.couleur;
-      c.fill();
-      c.lineWidth = 1.5;
-      c.strokeStyle = coul.fond;
-      c.stroke();
-      c.save();
-      c.translate(p.x - 6.5, p.y - 6.5);
-      c.scale(13 / 24, 13 / 24);
-      c.lineWidth = 2.6;
-      c.strokeStyle = "#ffffff";
-      c.stroke(new Path2D(GLYPHES[p.repere.icone]));
-      c.restore();
-      this.pastilles.push(p);
+    for (const p of this.pastilles) {
+      this.pastille(c, p.x, p.y, p.repere.couleur, p.repere.icone, coul.fond);
+      if (p.groupe.length > 1) {
+        // Compteur : petit disque sombre en haut à droite de la pastille.
+        c.beginPath();
+        c.arc(p.x + 7, p.y - 7, 6, 0, Math.PI * 2);
+        c.fillStyle = "#1f2937";
+        c.fill();
+        c.lineWidth = 1.2;
+        c.strokeStyle = coul.fond;
+        c.stroke();
+        c.fillStyle = "#ffffff";
+        c.font = "700 9px Figtree, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(String(p.groupe.length), p.x + 7, p.y - 6.5);
+      }
+    }
+    c.restore();
+  }
+
+  /** Achats et ventes : une pastille sous la bougie (achat) ou au-dessus (vente), de la couleur de la famille, sans texte. */
+  private dessinerReperesBougies(c: CanvasRenderingContext2D, largeur: number, hauteur: number, coul: { fond: string }) {
+    this.pastillesBougies = [];
+    if (!this.chart || !this.serie || !this.reperesBougies.length) return;
+    const barres = this.src.bougies();
+    const temps = this.src.temps();
+    c.save();
+    c.setLineDash([]);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    for (const r of this.reperesBougies) {
+      const indice = indiceDepuisTemps(temps, r.temps, this.src.pas());
+      const barre = barres[Math.round(indice)];
+      const x = this.x(r.temps);
+      const yBarre = barre ? this.y(r.achat ? barre.bas : barre.haut) : null;
+      if (x == null || yBarre == null || x < 0 || x > largeur) continue;
+      const y = Math.min(Math.max(yBarre + (r.achat ? 1 : -1) * (RAYON_PASTILLE + 4), RAYON_PASTILLE), hauteur - RAYON_PASTILLE);
+      this.pastille(c, x, y, r.couleur, r.achat ? "achat" : "vente", coul.fond, 8);
+      this.pastillesBougies.push({ x, y, repere: r });
     }
     c.restore();
   }

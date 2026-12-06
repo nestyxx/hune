@@ -46,6 +46,8 @@ export interface Mouvement {
   prix: number;
   /** Date saisie sans heure (lot daté à la main) : on la compare à des jours calendaires, pas à un instant. */
   jour?: boolean;
+  /** Plateforme du lot d'origine (info-bulle du repère sur le graphique). */
+  plateforme?: string;
 }
 
 /** Jour calendaire sous forme AAAAMMJJ : en heure locale (date saisie) ou en UTC (ouverture d'une bougie journalière). */
@@ -122,8 +124,8 @@ export function niveauxPortefeuille(lots: Position[]): NiveauxPortefeuille | nul
   const lotsAchat = lots.filter((l) => l.pamp != null && l.quantite && !l.mouvements?.length);
   const achats = lotsAchat.length > 1 || (lotsAchat.length === 1 && lots.length > 1) ? lotsAchat.map((l) => ({ prix: l.pamp!, quantite: l.quantite!, plateforme: l.plateforme })) : [];
   // Un lot saisi à la main avec une date d'acquisition et un PAMP est repéré comme un achat.
-  const datés: Mouvement[] = lots.filter((l) => l.dateAchat != null && l.pamp != null && l.quantite && !l.mouvements?.length).map((l) => ({ date: l.dateAchat!, sens: "achat", quantite: l.quantite!, prix: l.pamp!, jour: true }));
-  const mouvements = [...lots.flatMap((l) => l.mouvements ?? []), ...datés].sort((a, b) => a.date - b.date);
+  const datés: Mouvement[] = lots.filter((l) => l.dateAchat != null && l.pamp != null && l.quantite && !l.mouvements?.length).map((l) => ({ date: l.dateAchat!, sens: "achat", quantite: l.quantite!, prix: l.pamp!, jour: true, plateforme: l.plateforme }));
+  const mouvements = [...lots.flatMap((l) => (l.mouvements ?? []).map((m) => ({ ...m, plateforme: m.plateforme ?? l.plateforme }))), ...datés].sort((a, b) => a.date - b.date);
   return pamp == null && objectif == null && stop == null && !achats.length && !mouvements.length ? null : { pamp, objectif, stop, achats, mouvements };
 }
 

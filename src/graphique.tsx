@@ -12,7 +12,6 @@ import {
   type IPriceLine,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
-  type SeriesMarker,
   type SeriesType,
   type Time,
   type UTCTimestamp,
@@ -27,7 +26,7 @@ import { INTERVALLES, LIBELLE_INTERVALLE, SECONDES_INTERVALLE, cleActif, type Ac
 import { aimanter } from "./aimant";
 import { ecrireRapportPanneaux, facteursPanneaux, lireRapportPanneaux, rapportDepuisHauteurs, rapportValide } from "./panneaux";
 import { LIBELLE_DESSIN, POINTS_REQUIS, tempsDepuisIndice, type Dessin, type PointDessin, type TypeDessin } from "./dessins";
-import { CalqueDessins, GLYPHES, type IconeLigne, type RepereLigne } from "./dessins-calque";
+import { CalqueDessins, GLYPHES, type IconeLigne, type RepereBougie, type RepereLigne } from "./dessins-calque";
 import { arrondirPrix, formaterPrix, precisionGraphique } from "./format";
 import { heikinAshi } from "./indicateurs/heikinashi";
 import { bollinger, ema, macd, rsi, sma, stochastique, type Serie } from "./indicateurs/indicateurs";
@@ -182,7 +181,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
   const lignesPortefeuilleRef = useRef<IPriceLine[]>([]);
   /** Pastilles-icônes des lignes de prix du graphique (alertes, portefeuille, analyse) et info-bulle de celle qui est survolée. */
   const reperesLignes = useRef<RepereLigne[]>([]);
-  const [infoLigne, setInfoLigne] = useState<{ droite: number; haut: number; couleur: string; icone: IconeLigne; titre: string; detail?: string; prix: number } | null>(null);
+  const [infoLigne, setInfoLigne] = useState<{ droite?: number; gauche?: number; haut: number; couleur: string; icone: IconeLigne; titre: string; detail?: string; prix?: number } | null>(null);
   /** Lignes TP / Stop du portefeuille (déplaçables) et glissement en cours. */
   const lignesNiveaux = useRef<{ champ: "objectif" | "stop"; prix: number; ligne: IPriceLine }[]>([]);
   const glissementNiveau = useRef<{ champ: "objectif" | "stop"; ancien: number; prix: number; departY: number; bouge: boolean } | null>(null);
@@ -444,7 +443,10 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     for (const l of lignesAnalyse.current) prin.removePriceLine(l);
     lignesAnalyse.current = [];
     reperesLignes.current = [];
-    if (calque.current) calque.current.reperes = [];
+    if (calque.current) {
+      calque.current.reperes = [];
+      calque.current.reperesBougies = [];
+    }
     /** Ligne de prix sans texte : sa pastille-icône (et son info-bulle) la décrit sans masquer les bougies. */
     const repere = (ligne: IPriceLine, couleur: string, icone: IconeLigne, titre: string, detail?: string) => reperesLignes.current.push({ ligne, couleur, icone, titre, detail });
 
@@ -525,7 +527,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     }
     // --- Portefeuille : PAMP, objectif, niveaux d'achat et repères d'achat/vente ---
     const niv = niveauxRef.current;
-    const reperes: SeriesMarker<Time>[] = [];
+    const reperesBougies: RepereBougie[] = [];
     if (niv && lignesRef.current) {
       const niveau = (price: number, titre: string, color: string, lineStyle: LineStyle, icone: IconeLigne, detail?: string, champ?: "objectif" | "stop") => {
         // Pendant un glissement, la ligne reste là où la souris l'a posée même si un nouveau prix déclenche un redessin.
@@ -538,11 +540,11 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       if (niv.pamp != null) niveau(niv.pamp, "Prix d'achat moyen (PAMP)", p.accent, LineStyle.LargeDashed, "pamp", "Moyenne pondérée de vos lots");
       if (niv.objectif != null) niveau(niv.objectif, "Objectif (take profit)", p.hausse, LineStyle.LargeDashed, "tp", "Glissez la ligne pour le modifier", "objectif");
       if (niv.stop != null) niveau(niv.stop, "Stop loss", p.baisse, LineStyle.LargeDashed, "sl", "Glissez la ligne pour le modifier", "stop");
-      for (const a of niv.achats) niveau(a.prix, a.plateforme ? `Achat · ${a.plateforme}` : "Achat", p.texte, LineStyle.Dotted, "achat", "Prix d'achat d'un de vos lots");
+      for (const a of niv.achats) niveau(a.prix, a.plateforme ? `Achat · ${a.plateforme}` : "Achat", p.accent, LineStyle.Dotted, "achat", "Prix d'achat d'un de vos lots");
       // Chaque transaction est posée sur la bougie qui la contient (la dernière bougie ouverte avant l'instant de l'ordre).
       // Un lot daté à la main n'a pas d'heure : il va sur la première bougie du jour de l'achat (jour calendaire, pas d'instant).
       // Plusieurs repères sur la même bougie (même sens) sont fusionnés en un seul.
-      const parBougie = new Map<string, { time: number; achat: boolean; prix: string[] }>();
+      const parBougie = new Map<string, { time: number; achat: boolean; items: string[]; plateformes: Set<string> }>();
       for (const m of niv.mouvements) {
         let idx = -1;
         if (m.jour) {
@@ -565,12 +567,14 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         if (idx < 0) continue;
         const achat = m.sens === "achat";
         const cle = `${b[idx].temps}|${achat}`;
-        const g = parBougie.get(cle) ?? { time: b[idx].temps, achat, prix: [] };
-        g.prix.push(formaterPrix(m.prix));
+        const g = parBougie.get(cle) ?? { time: b[idx].temps, achat, items: [], plateformes: new Set<string>() };
+        g.items.push(`${formaterPrix(m.prix)} · ${new Date(m.date).toLocaleDateString("fr-FR")}${m.plateforme ? ` · ${m.plateforme}` : ""}`);
+        if (m.plateforme) g.plateformes.add(m.plateforme);
         parBougie.set(cle, g);
       }
       for (const g of [...parBougie.values()].sort((x, y) => x.time - y.time)) {
-        reperes.push({ time: g.time as UTCTimestamp, position: g.achat ? "belowBar" : "aboveBar", shape: g.achat ? "arrowUp" : "arrowDown", color: g.achat ? p.hausse : p.baisse, text: `${g.achat ? "Achat" : "Vente"} ${g.prix.join(" · ")}` });
+        const nom = g.achat ? "Achat" : "Vente";
+        reperesBougies.push({ temps: g.time, achat: g.achat, couleur: g.achat ? p.accent : p.baisse, titre: `${nom}${g.items.length > 1 ? ` × ${g.items.length}` : ""}${g.plateformes.size === 1 ? ` · ${[...g.plateformes][0]}` : ""}`, detail: g.items.join("\n") });
       }
     }
     // --- Analyse technique : supports, résistances et scénario choisi ---
@@ -581,8 +585,8 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         repere(l, color, icone, titre, detail);
         lignesAnalyse.current.push(l);
       };
-      an.supports.forEach((x) => traitL(x, "Support", p.hausse, LineStyle.SparseDotted, "support", "Zone où le cours a déjà rebondi"));
-      an.resistances.forEach((x) => traitL(x, "Résistance", p.baisse, LineStyle.SparseDotted, "resistance", "Zone où le cours a déjà butté"));
+      an.supports.forEach((x) => traitL(x, "Support", p.texte, LineStyle.SparseDotted, "support", "Zone où le cours a déjà rebondi"));
+      an.resistances.forEach((x) => traitL(x, "Résistance", p.texte, LineStyle.SparseDotted, "resistance", "Zone où le cours a déjà butté"));
       const sc = an.scenario;
       if (sc) {
         const couleur = sc.sens === "haussier" ? p.hausse : p.baisse;
@@ -594,8 +598,9 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         sc.objectifs.forEach((o, i) => traitL(o, `Objectif ${i + 1} du scénario`, couleur, LineStyle.LargeDashed, "objectif", "Niveau visé par le scénario d'étude"));
       }
     }
-    marqueurs.current?.setMarkers(reperes);
+    marqueurs.current?.setMarkers([]);
     if (calque.current) {
+      calque.current.reperesBougies = reperesBougies;
       calque.current.reperes = reperesLignes.current;
       calque.current.actualiser();
     }
@@ -889,10 +894,23 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       const dans = dansPrix(x, y) && !surimpression(e);
       // Info-bulle d'une pastille-icône : le texte de la ligne n'apparaît qu'au survol.
       const pastille = dans ? (calque.current?.pastillePres(x, y) ?? null) : null;
-      const cleSurvol = pastille ? `${pastille.repere.titre}|${pastille.repere.detail ?? ""}|${Math.round(pastille.y)}` : "";
+      const sousBougie = dans && !pastille ? (calque.current?.pastilleBougiePres(x, y) ?? null) : null;
+      const cleSurvol = pastille ? `l|${pastille.groupe.map((g) => g.repere.titre + g.prix).join(";")}|${Math.round(pastille.y)}` : sousBougie ? `b|${sousBougie.repere.titre}|${sousBougie.repere.temps}|${sousBougie.repere.achat}` : "";
       if (cleSurvol !== survolPastille) {
         survolPastille = cleSurvol;
-        setInfoLigne(pastille ? { droite: zonePrix().r.width - pastille.x + 14, haut: pastille.y, couleur: pastille.repere.couleur, icone: pastille.repere.icone, titre: pastille.repere.titre, detail: pastille.repere.detail, prix: pastille.prix } : null);
+        const largeurZone = zonePrix().r.width;
+        if (pastille) {
+          const g = pastille.groupe;
+          setInfoLigne(
+            g.length > 1
+              ? { droite: largeurZone - pastille.x + 14, haut: pastille.y, couleur: pastille.repere.couleur, icone: pastille.repere.icone, titre: `${g.length} lignes proches`, detail: g.map((l) => `${l.repere.titre} · ${formaterPrix(l.prix)}`).join("\n") }
+              : { droite: largeurZone - pastille.x + 14, haut: pastille.y, couleur: pastille.repere.couleur, icone: pastille.repere.icone, titre: pastille.repere.titre, detail: pastille.repere.detail, prix: pastille.prix },
+          );
+        } else if (sousBougie) {
+          const r = sousBougie.repere;
+          const aDroite = sousBougie.x > largeurZone / 2;
+          setInfoLigne({ ...(aDroite ? { droite: largeurZone - sousBougie.x + 14 } : { gauche: sousBougie.x + 14 }), haut: sousBougie.y, couleur: r.couleur, icone: r.achat ? "achat" : "vente", titre: r.titre, detail: r.detail });
+        } else setInfoLigne(null);
       }
       if (ancre.current && dans && o !== "curseur" && o !== "gomme" && o !== "mesure") {
         const pt = ancrage(x, y);
@@ -1180,7 +1198,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
           <div
             role="tooltip"
             className="pointer-events-none absolute z-20 flex max-w-[300px] items-start gap-2.5 rounded-xl border border-ligne bg-carte px-3 py-2 text-xs shadow-lg"
-            style={{ right: infoLigne.droite, top: Math.max(4, infoLigne.haut - 22), borderLeft: `3px solid ${infoLigne.couleur}` }}
+            style={{ right: infoLigne.droite, left: infoLigne.gauche, top: Math.max(4, infoLigne.haut - 22), borderLeft: `3px solid ${infoLigne.couleur}` }}
           >
             <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full" style={{ background: infoLigne.couleur }}>
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
@@ -1189,8 +1207,8 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
             </span>
             <span className="min-w-0">
               <span className="block font-semibold text-texte">{infoLigne.titre}</span>
-              <span className="block font-mono text-texte">{formaterPrix(infoLigne.prix)}</span>
-              {infoLigne.detail && <span className="block text-doux">{infoLigne.detail}</span>}
+              {infoLigne.prix != null && <span className="block font-mono text-texte">{formaterPrix(infoLigne.prix)}</span>}
+              {infoLigne.detail && <span className="block whitespace-pre-line text-doux">{infoLigne.detail}</span>}
             </span>
           </div>
         )}

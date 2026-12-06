@@ -3,6 +3,13 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.35.0] - 2026-12-06
+
+### Modifié
+- Graphique : **un code couleur par famille, le même partout** (ligne, pastille, repère sur la bougie) : achats et PAMP en bleu d'accent, objectif en vert, stop en rouge, alertes en orange, supports et résistances en gris.
+- Les flèches « Achat 52 995,24 » écrites sur les bougies (qui se chevauchaient et doublonnaient la ligne) sont remplacées par une **pastille sans texte** sous la bougie (au-dessus pour une vente). Son info-bulle donne les prix, les dates et la plateforme ; plusieurs achats sur la même bougie restent dans une seule pastille.
+- Les pastilles des lignes de prix sont **toutes alignées sur une même colonne**. Les lignes très proches se **regroupent** en une pastille avec un compteur ; l'info-bulle les liste.
+
 ## [0.34.0] - 2026-12-06
 
 ### Modifié
