@@ -3,6 +3,11 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.34.0] - 2026-12-06
+
+### Modifié
+- Graphique : chaque ligne de prix (alertes, PAMP, objectif, stop, achats, supports et résistances, scénario d'étude) garde sa couleur mais s'identifie par une **pastille ronde avec une icône** au bord droit (cloche, drapeau, bouclier, flèche d'achat…). Au survol de la pastille, une **info-bulle** donne le nom de la ligne, son prix et un court détail. Plus de texte écrit sur les bougies ; deux lignes proches rangent leurs pastilles côte à côte au lieu de se recouvrir, et la pastille suit la ligne quand vous la glissez.
+
 ## [0.33.0] - 2026-12-06
 
 ### Modifié

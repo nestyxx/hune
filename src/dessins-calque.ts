@@ -19,6 +19,44 @@ export interface Sources {
   formater: (prix: number) => string;
 }
 
+/** Icône d'une ligne horizontale du graphique (alerte, portefeuille, analyse). */
+export type IconeLigne = "achat" | "pamp" | "tp" | "sl" | "alerte" | "alerte-ok" | "support" | "resistance" | "zone" | "invalidation" | "objectif";
+
+/** Pictogrammes sur une grille de 24 × 24, tracés au trait (même esprit que les icônes de l'interface). */
+export const GLYPHES: Record<IconeLigne, string> = {
+  achat: "M12 19V5 M5 12l7-7 7 7",
+  pamp: "M5 9h14 M5 15h14",
+  tp: "M5 21V4 M5 4h13l-3 4 3 4H5",
+  sl: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  alerte: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4",
+  "alerte-ok": "M5 12l5 5L20 7",
+  support: "M4 20h16 M12 16V5 M7 10l5-5 5 5",
+  resistance: "M4 4h16 M12 8v11 M7 14l5 5 5-5",
+  zone: "M4 8h16 M4 16h16",
+  invalidation: "M6 6l12 12 M18 6L6 18",
+  objectif: "M12 3a9 9 0 1 0 0.01 0z M12 8a4 4 0 1 0 0.01 0z",
+};
+
+/** Ligne de prix du graphique représentée par une pastille : sa couleur, son icône et le texte de l'info-bulle. */
+export interface RepereLigne {
+  /** Ligne de la bibliothèque : son prix est relu à chaque rendu, la pastille suit donc un glissement. */
+  ligne: { options(): { price: number } };
+  couleur: string;
+  icone: IconeLigne;
+  titre: string;
+  detail?: string;
+}
+
+/** Pastille posée au dernier rendu : sert à retrouver celle qui est sous la souris. */
+export interface PastilleLigne {
+  x: number;
+  y: number;
+  prix: number;
+  repere: RepereLigne;
+}
+
+const RAYON_PASTILLE = 9;
+
 interface Segment {
   x1: number;
   y1: number;
@@ -37,6 +75,9 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
   brouillon: Dessin | null = null;
   /** Mesure en cours ou figée (règle, Maj + glisser) : jamais enregistrée, effacée au clic suivant. */
   mesure: { a: PointDessin; b: PointDessin } | null = null;
+  /** Lignes de prix représentées par une pastille-icône au bord droit (leur texte n'est affiché qu'au survol). */
+  reperes: RepereLigne[] = [];
+  private pastilles: PastilleLigne[] = [];
   /** Tracé survolé (gomme) : mis en évidence. */
   survol: string | null = null;
   /** Affiche la valeur des plus hauts et plus bas dominants (à la ProRealTime). */
@@ -155,6 +196,7 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
       c.restore();
       this.dessinerSommets(c, largeur, coul);
       this.dessinerMesure(c, largeur, mediaSize.height, coul);
+      this.dessinerPastilles(c, largeur, mediaSize.height, coul);
     });
   }
 
@@ -194,6 +236,65 @@ export class CalqueDessins implements ISeriesPrimitive<Time> {
       const yTexte = s.haut ? y - 4 : y + 4;
       c.strokeText(texte, x, yTexte);
       c.fillText(texte, x, yTexte);
+    }
+    c.restore();
+  }
+
+  /** Pastille sous le point (px, py) du graphique, s'il y en a une. */
+  pastillePres(px: number, py: number): PastilleLigne | null {
+    let meilleure: PastilleLigne | null = null;
+    let dist = RAYON_PASTILLE + 2;
+    for (const p of this.pastilles) {
+      const d = Math.hypot(px - p.x, py - p.y);
+      if (d <= dist) {
+        dist = d;
+        meilleure = p;
+      }
+    }
+    return meilleure;
+  }
+
+  /**
+   * Une pastille ronde à la couleur de la ligne, avec son icône, au bord droit du graphique. Deux lignes proches se rangent
+   * en colonnes vers la gauche au lieu de se recouvrir.
+   */
+  private dessinerPastilles(c: CanvasRenderingContext2D, largeur: number, hauteur: number, coul: { fond: string }) {
+    this.pastilles = [];
+    const visibles: PastilleLigne[] = [];
+    for (const r of this.reperes) {
+      const prix = r.ligne.options().price;
+      const y = this.y(prix);
+      if (y == null || y < RAYON_PASTILLE || y > hauteur - RAYON_PASTILLE) continue;
+      visibles.push({ x: 0, y, prix, repere: r });
+    }
+    visibles.sort((a, b) => a.y - b.y);
+    const colonnes: PastilleLigne[][] = [];
+    for (const p of visibles) {
+      let k = 0;
+      while ((colonnes[k] ?? []).some((q) => Math.abs(q.y - p.y) < RAYON_PASTILLE * 2 + 2)) k++;
+      (colonnes[k] ??= []).push(p);
+      p.x = largeur - RAYON_PASTILLE - 6 - k * (RAYON_PASTILLE * 2 + 3);
+    }
+    c.save();
+    c.setLineDash([]);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    for (const p of visibles) {
+      c.beginPath();
+      c.arc(p.x, p.y, RAYON_PASTILLE, 0, Math.PI * 2);
+      c.fillStyle = p.repere.couleur;
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = coul.fond;
+      c.stroke();
+      c.save();
+      c.translate(p.x - 6.5, p.y - 6.5);
+      c.scale(13 / 24, 13 / 24);
+      c.lineWidth = 2.6;
+      c.strokeStyle = "#ffffff";
+      c.stroke(new Path2D(GLYPHES[p.repere.icone]));
+      c.restore();
+      this.pastilles.push(p);
     }
     c.restore();
   }
