@@ -25,6 +25,7 @@ import { fournisseur } from "./donnees";
 import { LIBELLE_PROFONDEUR, PROFONDEUR_DISPONIBLE, PROFONDEURS, type Profondeur } from "./donnees/historique";
 import { INTERVALLES, LIBELLE_INTERVALLE, SECONDES_INTERVALLE, cleActif, type Actif, type Bougie, type Intervalle } from "./donnees/types";
 import { aimanter } from "./aimant";
+import { ecrireRapportPanneaux, facteursPanneaux, lireRapportPanneaux, rapportDepuisHauteurs, rapportValide } from "./panneaux";
 import { LIBELLE_DESSIN, POINTS_REQUIS, tempsDepuisIndice, type Dessin, type PointDessin, type TypeDessin } from "./dessins";
 import { CalqueDessins } from "./dessins-calque";
 import { arrondirPrix, formaterPrix, precisionGraphique } from "./format";
@@ -170,6 +171,8 @@ interface Legende {
 }
 
 export function Graphique({ actif, intervalle, surIntervalle, profondeur, surProfondeur, indicateurs, surIndicateurs, parametres, surParametres, typeGraphique, surTypeGraphique, surPrix, theme, alertes, echelleLog, surEchelleLog, signalRecentrer, surCreerAlerte, surDeplacerAlerte, surEditerAlerte, surSupprimerAlerte, niveaux, lignesPortefeuille, surLignesPortefeuille, dessins, surDessins, surDeplacerNiveau, analyse, sommets, surSommets }: Props) {
+  /** Hauteur des panneaux d'indicateurs par rapport au prix : un seul réglage pour tous les graphiques. */
+  const rapportPanneaux = useRef(lireRapportPanneaux());
   const sommetsRef = useRef(sommets);
   sommetsRef.current = sommets;
   const enveloppe = useRef<HTMLDivElement>(null);
@@ -341,6 +344,23 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       const suivante = PROFONDEURS[PROFONDEURS.indexOf(a.profondeur) + 1];
       if (suivante) a.surProfondeur(suivante);
     });
+    // L'utilisateur tire la séparation d'un panneau : on retient la nouvelle hauteur (sinon chaque mise à jour du cours la remettait à l'ancienne).
+    const hauteursPanneaux = () => chart.panes().map((pn) => pn.getHeight());
+    let hauteursAvant: number[] | null = null;
+    const appui = () => (hauteursAvant = hauteursPanneaux());
+    const relache = () => {
+      const avant = hauteursAvant;
+      hauteursAvant = null;
+      if (!avant) return;
+      const apres = hauteursPanneaux();
+      if (apres.length !== avant.length || apres.every((h, i) => Math.abs(h - avant[i]) < 3)) return;
+      const r = rapportDepuisHauteurs(apres);
+      if (r == null) return;
+      rapportPanneaux.current = rapportValide(r);
+      ecrireRapportPanneaux(rapportPanneaux.current);
+    };
+    zone.addEventListener("pointerdown", appui, { passive: true, capture: true });
+    window.addEventListener("pointerup", relache);
     const observateur = new ResizeObserver(() => {
       const plage = chart.timeScale().getVisibleLogicalRange();
       if (plage && plage.from <= 0.5) chart.timeScale().fitContent();
@@ -348,6 +368,8 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
     observateur.observe(conteneur.current!);
     return () => {
       observateur.disconnect();
+      zone.removeEventListener("pointerdown", appui, true);
+      window.removeEventListener("pointerup", relache);
       chart.remove();
       graphique.current = null;
       principale.current = null;
@@ -505,7 +527,8 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       if (niv.pamp != null) niveau(niv.pamp, "PAMP", p.accent, LineStyle.LargeDashed);
       if (niv.objectif != null) niveau(niv.objectif, "TP", p.hausse, LineStyle.LargeDashed, "objectif");
       if (niv.stop != null) niveau(niv.stop, "SL", p.baisse, LineStyle.LargeDashed, "stop");
-      for (const a of niv.achats) niveau(a.prix, a.plateforme ? `Achat · ${a.plateforme}` : "Achat", p.texte, LineStyle.Dotted);
+      // Sans titre : « Achat · Ledger » s'écrivait par-dessus les dernières bougies. Le prix reste sur l'échelle, et la flèche porte le texte « Achat ».
+      for (const a of niv.achats) niveau(a.prix, "", p.texte, LineStyle.Dotted);
       // Chaque transaction est posée sur la bougie qui la contient (la dernière bougie ouverte avant l'instant de l'ordre).
       // Un lot daté à la main n'a pas d'heure : il va sur la première bougie du jour de l'achat (jour calendaire, pas d'instant).
       // Plusieurs repères sur la même bougie (même sens) sont fusionnés en un seul.
@@ -558,8 +581,9 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       }
     }
     marqueurs.current?.setMarkers(reperes);
-    // Le prix garde la plus grande part de la hauteur.
-    chart.panes().forEach((pn, i) => pn.setStretchFactor(i === 0 ? 3 : 1));
+    // Le prix garde la plus grande part de la hauteur ; les panneaux d'indicateurs reprennent la hauteur choisie par l'utilisateur (mémorisée).
+    const facteurs = facteursPanneaux(chart.panes().length, rapportPanneaux.current);
+    chart.panes().forEach((pn, i) => pn.setStretchFactor(facteurs[i]));
   };
 
   // Chargement de l'historique + flux temps réel (ou rafraîchissement périodique si la source n'a pas de flux).

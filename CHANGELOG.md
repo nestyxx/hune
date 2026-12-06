@@ -3,6 +3,15 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.33.0] - 2026-12-06
+
+### Modifié
+- Graphique : les lignes d'achat du portefeuille n'affichent plus d'étiquette « Achat · Ledger » : elle s'écrivait par-dessus les dernières bougies. Le prix reste lisible sur l'échelle de droite, et la flèche sur la bougie indique toujours « Achat » et le prix.
+- Les **panneaux d'indicateurs** (RSI, MACD, stochastique) sont **plus bas par défaut** (environ la moitié de leur ancienne hauteur).
+
+### Corrigé
+- La hauteur d'un panneau d'indicateur, quand on tirait sa séparation, revenait à la valeur d'origine à la mise à jour suivante du cours. Elle est maintenant **conservée**, et **mémorisée pour tous les graphiques**, même après un redémarrage.
+
 ## [0.32.0] - 2026-12-04
 
 ### Ajouté
