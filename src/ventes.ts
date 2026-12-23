@@ -1,5 +1,6 @@
 import type { Actif } from "./donnees/types";
-import type { Position } from "./portefeuille";
+import { formaterMontant, formaterPct } from "./format";
+import type { Mouvement, Position } from "./portefeuille";
 
 /**
  * Ventes saisies à la main. Les montants sont gardés tels qu'ils ont été saisis, dans la devise de la vente : un gain passé
@@ -78,6 +79,29 @@ export function annulerVente(positions: Position[], vente: Vente): Position[] {
     else resultat.push({ ...lot, quantite: vendu });
   }
   return resultat;
+}
+
+/**
+ * Repères du graphique tirés des ventes d'un actif : la vente, et l'achat des lots qu'elle a fait disparaître (date connue).
+ * Un lot encore détenu (vente partielle) garde son propre repère : on ne le double pas.
+ */
+export function mouvementsDesVentes(ventes: Vente[], positions: Position[]): Mouvement[] {
+  const detenus = new Set(positions.map((p) => p.id));
+  const soldes = new Map<string, { lot: Position; quantite: number }>();
+  const mouvements: Mouvement[] = ventes.map((v) => {
+    for (const { lot, vendu } of v.lots) {
+      if (detenus.has(lot.id) || lot.dateAchat == null || lot.pamp == null) continue;
+      const s = soldes.get(lot.id) ?? { lot, quantite: 0 };
+      s.quantite += vendu;
+      soldes.set(lot.id, s);
+    }
+    const { gain, pct } = resultatVente(v);
+    const montant = gain == null ? null : v.devise === "EUR" || v.devise === "USD" ? formaterMontant(Math.abs(gain), v.devise, 2) : `${Math.abs(gain).toFixed(2)} ${v.devise}`;
+    const note = gain == null ? undefined : `résultat ${gain >= 0 ? "+" : "−"}${montant} (${formaterPct(pct)})`;
+    return { date: v.date, sens: "vente", quantite: v.quantite, prix: v.prixVente, devise: v.devise, jour: true, plateforme: v.plateforme, note };
+  });
+  for (const { lot, quantite } of soldes.values()) mouvements.push({ date: lot.dateAchat!, sens: "achat", quantite, prix: lot.pamp!, jour: true, plateforme: lot.plateforme });
+  return mouvements;
 }
 
 /** Total des gains connus par année puis par devise, de l'année la plus récente à la plus ancienne. */

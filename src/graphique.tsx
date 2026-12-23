@@ -30,7 +30,7 @@ import { CalqueDessins, GLYPHES, type IconeLigne, type RepereBougie, type Repere
 import { arrondirPrix, formaterPrix, precisionGraphique } from "./format";
 import { heikinAshi } from "./indicateurs/heikinashi";
 import { bollinger, ema, macd, rsi, sma, stochastique, type Serie } from "./indicateurs/indicateurs";
-import { jourLocalNum, jourUtcNum, type NiveauxPortefeuille } from "./portefeuille";
+import { jourLocalNum, indiceDuJour, jourUtcNum, type NiveauxPortefeuille } from "./portefeuille";
 import { paletteGraphique, type ThemeResolu } from "./theme";
 import type { ReperesAnalyse } from "./notifications/technique";
 
@@ -548,10 +548,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
       for (const m of niv.mouvements) {
         let idx = -1;
         if (m.jour) {
-          const jour = jourLocalNum(m.date);
-          if (jour > jourUtcNum(b[b.length - 1].temps * 1000)) continue;
-          idx = b.findIndex((x) => jourUtcNum(x.temps * 1000) >= jour);
-          if (idx === 0 && jour < jourUtcNum(b[0].temps * 1000)) continue;
+          idx = indiceDuJour(b.map((x) => jourUtcNum(x.temps * 1000)), jourLocalNum(m.date));
         } else {
           const t = m.date / 1000;
           if (t < b[0].temps) continue;
@@ -568,7 +565,7 @@ export function Graphique({ actif, intervalle, surIntervalle, profondeur, surPro
         const achat = m.sens === "achat";
         const cle = `${b[idx].temps}|${achat}`;
         const g = parBougie.get(cle) ?? { time: b[idx].temps, achat, items: [], plateformes: new Set<string>() };
-        g.items.push(`${formaterPrix(m.prix)} · ${new Date(m.date).toLocaleDateString("fr-FR")}${m.plateforme ? ` · ${m.plateforme}` : ""}`);
+        g.items.push(`${formaterPrix(m.prix)}${m.devise ? ` ${m.devise}` : ""} · ${new Date(m.date).toLocaleDateString("fr-FR")}${m.plateforme ? ` · ${m.plateforme}` : ""}${m.note ? ` · ${m.note}` : ""}`);
         if (m.plateforme) g.plateformes.add(m.plateforme);
         parBougie.set(cle, g);
       }

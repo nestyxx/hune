@@ -48,6 +48,10 @@ export interface Mouvement {
   jour?: boolean;
   /** Plateforme du lot d'origine (info-bulle du repère sur le graphique). */
   plateforme?: string;
+  /** Devise du prix, quand elle doit être précisée (vente saisie à la main). */
+  devise?: string | null;
+  /** Complément affiché dans l'info-bulle du repère (résultat d'une vente). */
+  note?: string;
 }
 
 /** Jour calendaire sous forme AAAAMMJJ : en heure locale (date saisie) ou en UTC (ouverture d'une bougie journalière). */
@@ -102,6 +106,16 @@ export function versDevise(montantEur: number | null, devise: DeviseAffichage, t
   return t ? montantEur / t : null;
 }
 
+/**
+ * Bougie qui porte une date sans heure : la première de ce jour, sinon celle qui le contient (semaine, mois, jour sans cotation).
+ * `jours` : jour de chaque bougie, dans l'ordre ; -1 si la date précède l'historique chargé.
+ */
+export function indiceDuJour(jours: number[], jour: number): number {
+  const i = jours.findIndex((j) => j >= jour);
+  if (i >= 0 && jours[i] === jour) return i;
+  return (i < 0 ? jours.length : i) - 1;
+}
+
 /** Niveaux du portefeuille à tracer sur le graphique d'un actif. */
 export interface NiveauxPortefeuille {
   pamp: number | null;
@@ -113,8 +127,8 @@ export interface NiveauxPortefeuille {
   mouvements: Mouvement[];
 }
 
-/** Niveaux à afficher pour les lots d'un même actif ; null si rien n'est à tracer. */
-export function niveauxPortefeuille(lots: Position[]): NiveauxPortefeuille | null {
+/** Niveaux à afficher pour les lots d'un même actif (`passes` : achats et ventes tirés des ventes saisies) ; null si rien n'est à tracer. */
+export function niveauxPortefeuille(lots: Position[], passes: Mouvement[] = []): NiveauxPortefeuille | null {
   const avecPamp = lots.filter((l) => l.pamp != null && l.quantite);
   const qPamp = avecPamp.reduce((s, l) => s + l.quantite!, 0);
   const pamp = qPamp > 0 ? avecPamp.reduce((s, l) => s + l.quantite! * l.pamp!, 0) / qPamp : null;
@@ -125,7 +139,7 @@ export function niveauxPortefeuille(lots: Position[]): NiveauxPortefeuille | nul
   const achats = lotsAchat.length > 1 || (lotsAchat.length === 1 && lots.length > 1) ? lotsAchat.map((l) => ({ prix: l.pamp!, quantite: l.quantite!, plateforme: l.plateforme })) : [];
   // Un lot saisi à la main avec une date d'acquisition et un PAMP est repéré comme un achat.
   const datés: Mouvement[] = lots.filter((l) => l.dateAchat != null && l.pamp != null && l.quantite && !l.mouvements?.length).map((l) => ({ date: l.dateAchat!, sens: "achat", quantite: l.quantite!, prix: l.pamp!, jour: true, plateforme: l.plateforme }));
-  const mouvements = [...lots.flatMap((l) => (l.mouvements ?? []).map((m) => ({ ...m, plateforme: m.plateforme ?? l.plateforme }))), ...datés].sort((a, b) => a.date - b.date);
+  const mouvements = [...lots.flatMap((l) => (l.mouvements ?? []).map((m) => ({ ...m, plateforme: m.plateforme ?? l.plateforme }))), ...datés, ...passes].sort((a, b) => a.date - b.date);
   return pamp == null && objectif == null && stop == null && !achats.length && !mouvements.length ? null : { pamp, objectif, stop, achats, mouvements };
 }
 

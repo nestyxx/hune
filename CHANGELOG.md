@@ -3,6 +3,17 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.37.0] - 2026-12-23
+
+### Ajouté
+
+- Graphique : les ventes enregistrées apparaissent sur la bougie de leur date (pastille rouge) ; l'info-bulle donne le prix, la plateforme et le résultat.
+- Après une vente totale, le repère d'achat du lot vendu reste visible (s'il avait une date d'acquisition).
+
+### Corrigé
+
+- En hebdomadaire ou mensuel, le repère d'un achat ou d'une vente datée va sur la bougie qui contient ce jour, au lieu de la suivante ou de disparaître.
+
 ## [0.36.0] - 2026-12-23
 
 ### Ajouté

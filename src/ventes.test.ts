@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Position } from "./portefeuille";
+import { indiceDuJour, niveauxPortefeuille, type Position } from "./portefeuille";
 import { ETAT_VIDE, fusionnerEtats, normaliserEtat } from "./sync/moteur";
-import { annulerVente, gainsParAnnee, lotVendable, resultatVente, retirerQuantite, venteValide, type Vente } from "./ventes";
+import { annulerVente, gainsParAnnee, lotVendable, mouvementsDesVentes, resultatVente, retirerQuantite, venteValide, type Vente } from "./ventes";
 
 const lot = (id: string, quantite: number, pamp = 100, plus: Partial<Position> = {}): Position => ({ id, cle: "yahoo:AM.PA", quantite, pamp, ...plus });
 const vente = (plus: Partial<Vente> = {}): Vente => ({ id: "v1", cle: "yahoo:AM.PA", actif: { source: "yahoo", symbole: "AM.PA", nom: "Dassault Aviation" }, date: new Date(2026, 11, 23).getTime(), quantite: 2, devise: "EUR", prixVente: 150, frais: 1, prixAchat: 100, lots: [], ...plus });
@@ -63,5 +63,30 @@ describe("synchronisation des ventes", () => {
   it("une vente annulée sur un autre appareil disparaît ici aussi", () => {
     const avec = { ...ETAT_VIDE, ventes: [vente()] };
     expect(fusionnerEtats(avec, avec, { ...ETAT_VIDE, ventes: [] }, "distant").ventes).toEqual([]);
+  });
+});
+
+describe("repères du graphique", () => {
+  const achete = new Date(2026, 10, 2).getTime();
+  const vendue = vente({ plateforme: "CTO", lots: [{ lot: lot("a", 2, 100, { dateAchat: achete }), vendu: 2 }] });
+
+  it("une vente totale garde le repère d'achat et ajoute celui de la vente, avec son résultat", () => {
+    const m = niveauxPortefeuille([], mouvementsDesVentes([vendue], []))!.mouvements;
+    expect(m.map((x) => [x.sens, x.prix, x.date])).toEqual([["achat", 100, achete], ["vente", 150, vendue.date]]);
+    expect(m[1].note).toContain("résultat +99,00");
+    expect(m[1].note).toContain("49,50");
+  });
+  it("un lot encore détenu n'a pas de second repère d'achat", () => {
+    expect(mouvementsDesVentes([vendue], [lot("a", 1)]).map((x) => x.sens)).toEqual(["vente"]);
+  });
+  it("un lot vendu en deux fois n'a qu'un repère d'achat", () => {
+    const m = mouvementsDesVentes([vendue, { ...vendue, id: "v2" }], []);
+    expect(m.filter((x) => x.sens === "achat").map((x) => x.quantite)).toEqual([4]);
+  });
+  it("place une date sur sa bougie, ou sur celle qui la contient", () => {
+    expect(indiceDuJour([1, 2, 2, 3], 2)).toBe(1);
+    expect(indiceDuJour([1, 8, 15], 17)).toBe(2);
+    expect(indiceDuJour([1, 8, 15], 10)).toBe(1);
+    expect(indiceDuJour([8, 15], 3)).toBe(-1);
   });
 });

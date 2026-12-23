@@ -28,7 +28,7 @@ import { useMiseAJour } from "./miseajour";
 import type { Dessin } from "./dessins";
 import { periodeValide } from "./historique-portefeuille";
 import { niveauxPortefeuille, triPortefeuilleValide, type Position } from "./portefeuille";
-import type { Vente } from "./ventes";
+import { mouvementsDesVentes, type Vente } from "./ventes";
 import { Rail, type Onglet } from "./rail";
 import { PanneauReglages, REGLAGES_PAR_DEFAUT, type Reglages } from "./reglages";
 import { donneesPresentes, listerCopies, type CopieAuto } from "./restauration";
@@ -267,7 +267,10 @@ export default function App() {
   usePersister("lignesPortefeuille", lignesPortefeuille, pret);
 
   /** PAMP, objectif et achats des positions détenues sur l'actif affiché, à tracer sur son graphique. */
-  const niveaux = useMemo(() => niveauxPortefeuille(positions.filter((p) => p.cle === selection)), [positions, selection]);
+  const niveaux = useMemo(
+    () => niveauxPortefeuille(positions.filter((p) => p.cle === selection), mouvementsDesVentes(ventes.filter((v) => v.cle === selection), positions)),
+    [positions, ventes, selection],
+  );
   const dessinsActif = useMemo(() => (selection ? (dessins[selection] ?? []) : []), [dessins, selection]);
 
   // Démarrage sans aucune donnée alors que des copies automatiques en contiennent : on propose de les restaurer.
