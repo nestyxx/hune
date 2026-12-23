@@ -28,6 +28,7 @@ import { useMiseAJour } from "./miseajour";
 import type { Dessin } from "./dessins";
 import { periodeValide } from "./historique-portefeuille";
 import { niveauxPortefeuille, triPortefeuilleValide, type Position } from "./portefeuille";
+import type { Vente } from "./ventes";
 import { Rail, type Onglet } from "./rail";
 import { PanneauReglages, REGLAGES_PAR_DEFAUT, type Reglages } from "./reglages";
 import { donneesPresentes, listerCopies, type CopieAuto } from "./restauration";
@@ -137,6 +138,7 @@ export default function App() {
   const [tri, setTri] = useState<Tri>("manuel");
   const [alertes, setAlertes] = useState<Alerte[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
+  const [ventes, setVentes] = useState<Vente[]>([]);
   const [reglages, setReglages] = useState<Reglages>(REGLAGES_PAR_DEFAUT);
   const [ui, setUi] = useState<PrefsInterface>(PREFS_INTERFACE);
   const [cotations, setCotations] = useState<Record<string, Cotation>>({});
@@ -193,6 +195,7 @@ export default function App() {
           ui: { ...PREFS_INTERFACE, ...(await lire<Partial<PrefsInterface>>("interface", {})) },
           alertes: await lire<Alerte[]>("alertes", []),
           positions: await lire<Position[]>("positions", []),
+          ventes: await lire<Vente[]>("ventes", []),
           tpIgnores: [...new Set([...(await lire<string[]>("tpIgnores", [])), ...lireAnciensIgnoresTp()])],
         };
       } catch {
@@ -201,7 +204,7 @@ export default function App() {
     };
     // Lecture suspecte : échec, ou résultat vide alors que le disque contient des données (fichier momentanément
     // inaccessible…). On ne démarre jamais sur du vide dans ce cas : la première modification écraserait les vraies données.
-    const suspecte = async (d: Awaited<ReturnType<typeof tenter>>) => d === null || (!d.a.length && !d.positions.length && !d.alertes.length && (await donneesPresentes()));
+    const suspecte = async (d: Awaited<ReturnType<typeof tenter>>) => d === null || (!d.a.length && !d.positions.length && !d.alertes.length && !d.ventes.length && (await donneesPresentes()));
     void (async () => {
       let d = await tenter();
       if (await suspecte(d)) {
@@ -233,6 +236,7 @@ export default function App() {
       setUi(d.ui);
       setAlertes(d.alertes);
       setPositions(d.positions);
+      setVentes(d.ventes);
       setTpIgnores(d.tpIgnores);
       setActifs(d.a);
       setSelection(d.a[0] ? cleActif(d.a[0]) : null);
@@ -249,6 +253,7 @@ export default function App() {
   usePersister("tri", tri, pret);
   usePersister("alertes", alertes, pret);
   usePersister("positions", positions, pret);
+  usePersister("ventes", ventes, pret);
   usePersister("tpIgnores", tpIgnores, pret);
   usePersister("reglages", reglages, pret);
   usePersister("interface", ui, pret);
@@ -378,7 +383,7 @@ export default function App() {
   const cleVisibles = useMemo(() => groupes.filter((g) => !repliees.includes(g.nom)).flatMap((g) => g.actifs.map(cleActif)), [groupes, repliees]);
   const nbArmees = alertes.filter((a) => a.statut === "armee").length;
   // Synchronisation par dossier (Drive…) : l'état partagé est celui-ci, l'état fusionné revient par `appliquerEtatSync`.
-  const etatSync = useMemo<EtatSync>(() => ({ actifs, categories, positions, alertes, dessins, tpIgnores }), [actifs, categories, positions, alertes, dessins, tpIgnores]);
+  const etatSync = useMemo<EtatSync>(() => ({ actifs, categories, positions, alertes, dessins, tpIgnores, ventes }), [actifs, categories, positions, alertes, dessins, tpIgnores, ventes]);
   const appliquerEtatSync = useCallback((e: EtatSync) => {
     setActifs(e.actifs);
     setCategories(e.categories);
@@ -386,10 +391,21 @@ export default function App() {
     setAlertes(e.alertes);
     setDessins(e.dessins);
     setTpIgnores(e.tpIgnores);
+    setVentes(e.ventes ?? []);
     setSelection((s) => (s && e.actifs.some((a) => cleActif(a) === s) ? s : e.actifs[0] ? cleActif(e.actifs[0]) : null));
   }, []);
   const synchro = useSynchro(pret, etatSync, appliquerEtatSync);
 
+  /** Retire un actif de la liste de suivi, avec ses alertes (elles n'ont plus de sens sans lui). */
+  const retirerActif = (cle: string) => {
+    const suite = actifsRef.current.filter((a) => cleActif(a) !== cle);
+    setActifs(suite);
+    setSelection((s) => (s === cle ? (suite[0] ? cleActif(suite[0]) : null) : s));
+    const retirees = alertes.filter((a) => cleActif(a.actif) === cle).length;
+    if (!retirees) return;
+    changerAlertes((l) => l.filter((a) => cleActif(a.actif) !== cle));
+    prevenir(`${retirees} alerte${retirees > 1 ? "s" : ""} supprimée${retirees > 1 ? "s" : ""} avec l'actif.`);
+  };
   /** Alertes déclenchées depuis la dernière visite de l'onglet Alertes : la pastille du menu. */
   const [alertesVuLe, setAlertesVuLe] = useState(() => Number(localStorage.getItem("hune.alertes.vu") ?? 0));
   useEffect(() => {
@@ -552,15 +568,8 @@ export default function App() {
       }}
       liens={(cle) => ({ positions: positions.filter((x) => x.cle === cle).length, alertes: alertes.filter((x) => cleActif(x.actif) === cle).length })}
       surSuppression={(cle) => {
-        const suite = actifs.filter((a) => cleActif(a) !== cle);
-        setActifs(suite);
-        if (selection === cle) setSelection(suite[0] ? cleActif(suite[0]) : null);
-        // Les alertes d'un actif retiré n'ont plus de sens : on les retire aussi. Les positions restent stockées (réapparaissent si on le re-suit).
-        const retirees = alertes.filter((a) => cleActif(a.actif) === cle).length;
-        if (retirees) {
-          setAlertes(alertes.filter((a) => cleActif(a.actif) !== cle));
-          prevenir(`${retirees} alerte${retirees > 1 ? "s" : ""} supprimée${retirees > 1 ? "s" : ""} avec l'actif.`);
-        }
+        retirerActif(cle);
+        // Les positions restent stockées (réapparaissent si on le re-suit).
         if (positions.some((x) => x.cle === cle)) prevenir("Ses positions sont conservées mais masquées du portefeuille : suivez à nouveau l'actif pour les retrouver.");
       }}
       surDeplacement={(cle, categorie) => setActifs(actifs.map((a) => (cleActif(a) === cle ? { ...a, categorie } : a)))}
@@ -722,6 +731,9 @@ export default function App() {
                   theme={theme}
                   positions={positions}
                   surPositions={changerPositions}
+                  ventes={ventes}
+                  surVentes={setVentes}
+                  surRetirerActif={retirerActif}
                   surAjouterActifs={(nouveaux) => setActifs((prec) => [...prec, ...nouveaux.filter((n) => !prec.some((x) => cleActif(x) === cleActif(n)))])}
                   surOuvrir={ouvrirActif}
                   alertesExistantes={alertesPrixHaut}

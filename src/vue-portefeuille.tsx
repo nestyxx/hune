@@ -1,6 +1,6 @@
 import { MenuFlottant } from "./menu-visible";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, ChevronDown, ChevronRight, ChevronUp, Download, Plus, Upload, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, ChevronUp, Download, HandCoins, Plus, Upload, X } from "lucide-react";
 import { GraphiquePortefeuille } from "./graphique-portefeuille";
 import type { EntreeHistorique, PeriodePortefeuille } from "./historique-portefeuille";
 import { IconeActif } from "./icone-actif";
@@ -17,6 +17,8 @@ import { classePct, formaterMontant, formaterPct, formaterPrix } from "./format"
 import { segmentsDonut } from "./donut";
 import { csvPositions, csvTransactions } from "./export-csv";
 import { telecharger } from "./sauvegarde";
+import { FormulaireVente, groupesVendables, TableVentes, type SaisieVente } from "./vente-panneau";
+import { annulerVente, lotVendable, resultatVente, retirerQuantite, type Vente } from "./ventes";
 import { agreger, convertirSaisie, dateDeJour, devisesDeSaisie, jourDeDate, extremesPerformance, gainsRealises as gainsRealisesDe, gainsRealisesTotal, repartition, SYMBOLE_DEVISE, totaux, valeurLotEur, valeursAuxNiveaux, variationPortefeuille, versDevise, type ColonnePortefeuille, type DeviseAffichage, type LignePortefeuille, type PartRepartition, type Position, type TriPortefeuille } from "./portefeuille";
 
 interface Props {
@@ -35,6 +37,10 @@ interface Props {
   theme: ThemeResolu;
   positions: Position[];
   surPositions: (modifier: (l: Position[]) => Position[]) => void;
+  ventes: Vente[];
+  surVentes: (modifier: (l: Vente[]) => Vente[]) => void;
+  /** Retire un actif de la liste de suivi (après la vente de toute la position). */
+  surRetirerActif: (cle: string) => void;
   /** Ajoute des actifs à la watchlist (ceux qui y sont déjà sont ignorés). */
   surAjouterActifs: (nouveaux: Actif[]) => void;
   surOuvrir: (cle: string) => void;
@@ -162,7 +168,7 @@ const SANS_PLATEFORME = "Non précisée";
 /** En-tête de colonne qui reste visible sous la barre de filtres (voir `--haut-barre`). */
 const ENTETE_COLLANT = "sticky top-[var(--haut-barre,0px)] z-10 bg-accent-doux shadow-[inset_0_-1px_0_var(--color-ligne),inset_0_1px_0_var(--color-ligne)]";
 
-export function VuePortefeuille({ actifs, categories, cotations, devise, surDevise, tri, surTri, periode, surPeriode, theme, positions: toutesPositions, surPositions, surAjouterActifs, surOuvrir, surAlertesObjectifs, alertesExistantes }: Props) {
+export function VuePortefeuille({ actifs, categories, cotations, devise, surDevise, tri, surTri, periode, surPeriode, theme, positions: toutesPositions, surPositions, ventes, surVentes, surRetirerActif, surAjouterActifs, surOuvrir, surAlertesObjectifs, alertesExistantes }: Props) {
   const choixCsv = useRef<HTMLInputElement>(null);
   const [plateformeFiltre, setPlateformeFiltre] = useState<string | null>(null);
   const [categorieFiltre, setCategorieFiltre] = useState<string | null>(null);
@@ -179,7 +185,9 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
     o.observe(b);
     return () => o.disconnect();
   }, []);
-  const [vue, setVue] = useState<"actifs" | "transactions">("actifs");
+  const [vue, setVue] = useState<"actifs" | "transactions" | "ventes">("actifs");
+  /** Formulaire de vente ouvert : position présélectionnée (null = la première). */
+  const [vente, setVente] = useState<{ groupe: string | null } | null>(null);
   const [fichierCsv, setFichierCsv] = useState<File | null>(null);
   const [devises, setDevises] = useState<Record<string, string>>({});
   const [taux, setTaux] = useState<Record<string, number>>({ EUR: 1 });
@@ -300,7 +308,21 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
 
   // Cartes complémentaires et données du graphique de valeur.
   const variationJour = useMemo(() => variationPortefeuille(lignes, cotations), [lignes, cotations]);
-  const gainsRealises = useMemo(() => gainsRealisesTotal(lignes, taux), [lignes, taux]);
+  /** Ventes saisies qui passent les filtres de plateforme et de catégorie. */
+  const ventesAffichees = useMemo(
+    () => ventes.filter((v) => (!filtreActif || (v.plateforme ?? SANS_PLATEFORME) === filtreActif) && (!categorieActive || categorieDe(actifsParCle[v.cle] ?? v.actif, categories) === categorieActive)),
+    [ventes, filtreActif, categorieActive, actifsParCle, categories],
+  );
+  const gainsRealises = useMemo(() => {
+    let total = gainsRealisesTotal(lignes, taux);
+    for (const v of ventesAffichees) {
+      const { gain } = resultatVente(v);
+      const t = v.devise === "EUR" ? 1 : taux[v.devise];
+      if (gain != null && t) total = (total ?? 0) + gain * t;
+    }
+    return total;
+  }, [lignes, taux, ventesAffichees]);
+  const vendables = useMemo(() => groupesVendables(toutesPositions, actifsParCle), [toutesPositions, actifsParCle]);
   const extremes = useMemo(() => extremesPerformance(lignes), [lignes]);
   const entreesGraphique = useMemo<EntreeHistorique[]>(() => lignes.map((l) => ({ cle: l.cle, source: l.actif.source, symbole: l.actif.symbole, devise: l.devise, lots: l.lots })), [lignes]);
   /** Achats et ventes connus des positions affichées, du plus récent au plus ancien. */
@@ -373,6 +395,27 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
     setInfo(nouvelActif && cleActif(nouvelActif) === formulaire.cle ? `${symboleAffiche(nouvelActif)} ajouté à votre liste de suivi.` : null);
   };
 
+  const vendre = ({ groupe, retirerActif, ...s }: SaisieVente) => {
+    const cle = cleActif(groupe.actif);
+    const ids = groupe.lots.map((l) => l.id);
+    const { lots } = retirerQuantite(toutesPositions, ids, s.quantite);
+    if (!lots.length) return;
+    const nouvelle: Vente = { id: crypto.randomUUID(), cle, actif: groupe.actif, plateforme: groupe.plateforme, ...s, lots };
+    surPositions((l) => retirerQuantite(l, ids, s.quantite).positions);
+    surVentes((l) => [...l, nouvelle]);
+    if (retirerActif) surRetirerActif(cle);
+    setVente(null);
+    setVue("ventes");
+    setInfo(`Vente de ${symboleAffiche(groupe.actif)} enregistrée${retirerActif ? " ; l'actif est retiré de votre liste de suivi" : ""}.`);
+  };
+
+  const annuler = (v: Vente) => {
+    surPositions((l) => annulerVente(l, v));
+    surVentes((l) => l.filter((x) => x.id !== v.id));
+    if (!actifsParCle[v.cle]) surAjouterActifs([v.actif]);
+    setInfo(`Vente de ${symboleAffiche(v.actif)} annulée : la quantité est revenue dans le portefeuille.`);
+  };
+
   /** Export CSV de ce qui est affiché (plateforme et filtre appliqués) : positions, ou transactions avec leurs gains réalisés. */
   const exporter = (quoi: "positions" | "transactions") => {
     const jour = new Date().toISOString().slice(0, 10);
@@ -419,7 +462,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
           <div className={`titre-serif whitespace-nowrap text-[34px] leading-none ${enChargement ? "" : classePct(tot.pnlEur)}`}>{enChargement ? "…" : m(tot.pnlEur)}</div>
           <div className={`text-xs ${classePct(tot.pnlPct)}`}>{formaterPct(tot.pnlPct)}</div>
           {gainsRealises != null && (
-            <div className="mt-0.5 text-xs text-doux" title="Gains réalisés sur les ventes de l'historique de transactions importé (méthode du prix moyen, hors frais)">
+            <div className="mt-0.5 text-xs text-doux" title="Gains des ventes enregistrées (frais déduits) et de l'historique de transactions importé (prix moyen, hors frais)">
               Réalisé : <span className={classePct(gainsRealises)}>{gainsRealises >= 0 ? "+" : "−"}{m(Math.abs(gainsRealises))}</span>
             </div>
           )}
@@ -498,6 +541,9 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
       <div className="flex flex-wrap items-center gap-2">
         <button className="bouton bouton-actif" onClick={() => setFormulaire(formulaire ? null : { cle: actifs[0] ? cleActif(actifs[0]) : "", quantite: "", pamp: "", objectif: "", stop: "", plateforme: "", date: "", saisie: "" })}>
           <Plus size={14} /> Ajouter une position
+        </button>
+        <button className="bouton" disabled={!vendables.length} title="Enregistre une vente : quantité, prix, frais, résultat" onClick={() => setVente(vente ? null : { groupe: null })}>
+          <HandCoins size={14} /> Vendre
         </button>
         <button className="bouton" title="Crée une alerte « prix ≥ objectif » pour chaque objectif saisi" onClick={preparerAlertesTp}>
           <Bell size={14} /> Alertes aux objectifs (TP)
@@ -637,6 +683,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
           </button>
         </div>
       )}
+      {vente && <FormulaireVente key={vente.groupe ?? ""} groupes={vendables} initial={vente.groupe} devises={devises} taux={taux} positions={toutesPositions} surValider={vendre} surAnnuler={() => setVente(null)} />}
       {info && <p className="m-0 text-xs text-doux">{info}</p>}
 
       {sansPamp.nb > 0 && !enChargement && (
@@ -651,7 +698,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
         </button>
       )}
 
-      {lignes.length > 0 && (
+      {(lignes.length > 0 || ventes.length > 0) && (
         <div className="segments" role="group" aria-label="Contenu du tableau">
           <button aria-pressed={vue === "actifs"} className="segment" onClick={() => setVue("actifs")}>
             Actifs
@@ -659,10 +706,15 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
           <button aria-pressed={vue === "transactions"} className="segment" onClick={() => setVue("transactions")} title="Achats et ventes issus d'un import de transactions">
             Transactions{transactions.length ? ` (${transactions.length})` : ""}
           </button>
+          <button aria-pressed={vue === "ventes"} className="segment" onClick={() => setVue("ventes")} title="Ventes enregistrées avec « Vendre » et leur résultat">
+            Ventes{ventesAffichees.length ? ` (${ventesAffichees.length})` : ""}
+          </button>
         </div>
       )}
 
-      {lignes.length === 0 ? (
+      {vue === "ventes" && (lignes.length > 0 || ventes.length > 0) ? (
+        <TableVentes ventes={ventesAffichees} surAnnuler={annuler} />
+      ) : lignes.length === 0 ? (
         <p className="text-doux">Aucune position. Ajoutez-en une ci-dessus, ou importez vos données (Réglages › Sauvegarde › Importer).</p>
       ) : vue === "transactions" ? (
         transactions.length === 0 ? (
@@ -730,7 +782,7 @@ export function VuePortefeuille({ actifs, categories, cotations, devise, surDevi
             </thead>
             <tbody className="corps-coins [&>tr>td]:border-b [&>tr>td]:border-ligne [&>tr>td:first-child]:border-l [&>tr>td:last-child]:border-r">
               {affichees.map((l) => (
-                <LigneTableau key={l.cle} taux={taux} l={l} m={m} ouverte={ouverte === l.cle} surBascule={() => setOuverte(ouverte === l.cle ? null : l.cle)} surOuvrir={() => surOuvrir(l.cle)} majLot={majLot} suppr={(id) => surPositions((p) => p.filter((x) => x.id !== id))} ajouterLot={() => surPositions((p) => [...p, { id: crypto.randomUUID(), cle: l.cle, quantite: 0 }])} />
+                <LigneTableau key={l.cle} taux={taux} l={l} m={m} ouverte={ouverte === l.cle} surBascule={() => setOuverte(ouverte === l.cle ? null : l.cle)} surOuvrir={() => surOuvrir(l.cle)} majLot={majLot} suppr={(id) => surPositions((p) => p.filter((x) => x.id !== id))} surVendre={(lot) => setVente({ groupe: `${lot.cle}|${lot.plateforme ?? ""}` })} ajouterLot={() => surPositions((p) => [...p, { id: crypto.randomUUID(), cle: l.cle, quantite: 0 }])} />
               ))}
             </tbody>
           </table>
@@ -756,7 +808,7 @@ function BarreVersObjectif({ l }: { l: LignePortefeuille }) {
   );
 }
 
-function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, suppr, ajouterLot }: { taux: Record<string, number>; l: LignePortefeuille; m: Montant; ouverte: boolean; surBascule: () => void; surOuvrir: () => void; majLot: (id: string, p: Partial<Position>) => void; suppr: (id: string) => void; ajouterLot: () => void }) {
+function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, suppr, surVendre, ajouterLot }: { taux: Record<string, number>; l: LignePortefeuille; m: Montant; ouverte: boolean; surBascule: () => void; surOuvrir: () => void; majLot: (id: string, p: Partial<Position>) => void; suppr: (id: string) => void; surVendre: (lot: Position) => void; ajouterLot: () => void }) {
   return (
     <>
       <tr className="border-b border-ligne hover:bg-fond">
@@ -843,7 +895,12 @@ function LigneTableau({ taux, l, m, ouverte, surBascule, surOuvrir, majLot, supp
                   <input defaultValue={lot.plateforme ?? ""} placeholder="Plateforme" className="champ w-28 !py-1 text-xs" onBlur={(e) => majLot(lot.id, { plateforme: e.target.value.trim() || undefined })} />
                   <input type="date" title="Date d'acquisition (facultative)" aria-label="Date d'acquisition" className="champ w-36 !py-1 text-xs" max={jourDeDate(Date.now())} defaultValue={jourDeDate(lot.dateAchat)} onBlur={(e) => { const d = dateDeJour(e.target.value); if (d !== null) majLot(lot.id, { dateAchat: d }); else e.target.value = jourDeDate(lot.dateAchat); }} />
                   {lot.montantEur != null && <span className="text-doux">importé : {formaterMontant(lot.montantEur, "EUR", 2)}</span>}
-                  <button className="bouton-icone" title="Supprimer ce lot" aria-label="Supprimer ce lot" onClick={() => suppr(lot.id)}>
+                  {lotVendable(lot) && (
+                    <button className="bouton !py-0.5 text-xs" title="Enregistrer la vente de cette position" onClick={() => surVendre(lot)}>
+                      <HandCoins size={13} /> Vendre
+                    </button>
+                  )}
+                  <button className="bouton-icone" title="Supprimer ce lot (erreur de saisie ; pour une vente, utilisez « Vendre »)" aria-label="Supprimer ce lot" onClick={() => suppr(lot.id)}>
                     <X size={14} />
                   </button>
                 </div>

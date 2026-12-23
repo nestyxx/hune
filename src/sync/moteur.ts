@@ -2,6 +2,7 @@ import type { Alerte } from "../alertes/moteur";
 import type { Dessin } from "../dessins";
 import { cleActif, type Actif } from "../donnees/types";
 import type { Position } from "../portefeuille";
+import { venteValide, type Vente } from "../ventes";
 import { chiffrer, dechiffrer, ErreurMotDePasse, type Chiffre } from "./chiffrement";
 import { fusionnerDictionnaireDeListes, fusionnerListe, memeValeur, type Cote } from "./fusion";
 
@@ -17,12 +18,14 @@ export interface EtatSync {
   dessins: Record<string, Dessin[]>;
   /** Lots dont l'alerte TP a été supprimée volontairement : sans cela, un autre appareil la recréerait. */
   tpIgnores: string[];
+  /** Absent d'un fichier écrit par une version antérieure à 0.36 : ce n'est pas une suppression. */
+  ventes?: Vente[];
 }
 
-export const ETAT_VIDE: EtatSync = { actifs: [], categories: [], positions: [], alertes: [], dessins: {}, tpIgnores: [] };
+export const ETAT_VIDE: EtatSync = { actifs: [], categories: [], positions: [], alertes: [], dessins: {}, tpIgnores: [], ventes: [] };
 
 /** Aucune donnée utile (ni actif, ni position, ni alerte) : état d'un appareil neuf, ou d'une lecture ratée. */
-export const etatVide = (e: EtatSync) => !e.actifs.length && !e.positions.length && !e.alertes.length;
+export const etatVide = (e: EtatSync) => !e.actifs.length && !e.positions.length && !e.alertes.length && !e.ventes?.length;
 
 export function fusionnerEtats(base: EtatSync, local: EtatSync, distant: EtatSync, prefere: Cote): EtatSync {
   const texte = (s: string) => s;
@@ -33,6 +36,7 @@ export function fusionnerEtats(base: EtatSync, local: EtatSync, distant: EtatSyn
     alertes: fusionnerListe(base.alertes, local.alertes, distant.alertes, (a) => a.id, prefere),
     dessins: fusionnerDictionnaireDeListes(base.dessins, local.dessins, distant.dessins, (d) => d.id, prefere),
     tpIgnores: fusionnerListe(base.tpIgnores, local.tpIgnores, distant.tpIgnores, texte, prefere),
+    ventes: fusionnerListe(base.ventes ?? [], local.ventes ?? [], distant.ventes ?? base.ventes ?? [], (v) => v.id, prefere),
   };
 }
 
@@ -60,6 +64,7 @@ export function normaliserEtat(v: unknown): EtatSync {
     alertes: tableau(o.alertes).filter((a): a is Alerte => estObjet(a) && typeof a.id === "string" && estObjet(a.actif) && estObjet(a.condition)),
     dessins,
     tpIgnores: tableau(o.tpIgnores).filter((x): x is string => typeof x === "string"),
+    ventes: Array.isArray(o.ventes) ? o.ventes.filter(venteValide) : undefined,
   };
 }
 

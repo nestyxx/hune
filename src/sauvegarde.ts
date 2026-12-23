@@ -1,7 +1,8 @@
 import { ecrire, lire } from "./stockage";
+import { venteValide } from "./ventes";
 
 /** Clés sauvegardées, avec leur valeur par défaut (une clé absente d'un fichier importé est simplement ignorée). */
-const CLES = ["actifs", "categories", "repliees", "alertes", "positions", "reglages", "indicateurs", "parametres", "typeGraphique", "intervalle", "tri", "echelleLog", "dessins", "lignesPortefeuille"] as const;
+const CLES = ["actifs", "categories", "repliees", "alertes", "positions", "reglages", "indicateurs", "parametres", "typeGraphique", "intervalle", "tri", "echelleLog", "dessins", "lignesPortefeuille", "ventes"] as const;
 
 export interface Sauvegarde {
   application: "hune";
@@ -54,6 +55,8 @@ export function lireSauvegarde(texte: string): Sauvegarde["donnees"] {
   )
     throw new Error("Liste de positions invalide dans la sauvegarde.");
 
+  if (d.ventes !== undefined && !(Array.isArray(d.ventes) && d.ventes.every(venteValide))) throw new Error("Liste de ventes invalide dans la sauvegarde.");
+
   // Tracés : { clé d'actif: [ {id, type, a: {temps, prix}, b?} ] }.
   const pointOk = (p: unknown) => estObjet(p) && typeof p.temps === "number" && Number.isFinite(p.temps) && typeof p.prix === "number" && Number.isFinite(p.prix);
   const dessinOk = (x: unknown) => estObjet(x) && typeof x.id === "string" && ["horizontale", "tendance", "rayon", "fibonacci"].includes(String(x.type)) && pointOk(x.a) && (x.b === undefined || pointOk(x.b));
@@ -88,6 +91,7 @@ export function fusionner(courant: Donnees, importe: Donnees): Donnees {
     resultat.categories = [...new Set([...(Array.isArray(courant.categories) ? (courant.categories as string[]) : []), ...(importe.categories as string[])])];
   }
   if (importe.positions !== undefined) resultat.positions = parCle(liste(courant.positions), liste(importe.positions), (p) => String(p.id), (_a, b) => b);
+  if (importe.ventes !== undefined) resultat.ventes = parCle(liste(courant.ventes), liste(importe.ventes), (v) => String(v.id), (a) => a);
   if (importe.alertes !== undefined) resultat.alertes = parCle(liste(courant.alertes), liste(importe.alertes), (a) => String(a.id), (a) => a);
   for (const c of CLES) if (resultat[c] === undefined && importe[c] !== undefined) resultat[c] = importe[c];
   return resultat;

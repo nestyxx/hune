@@ -3,6 +3,15 @@
 Toutes les évolutions notables de Hune. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; les versions suivent [SemVer](https://semver.org/lang/fr/).
 Le texte de chaque version sert de notes pour la release GitHub (`scripts/publier.ps1`).
 
+## [0.36.0] - 2026-12-23
+
+### Ajouté
+
+- **Ventes** : le bouton « Vendre » (portefeuille, ou détail d'un lot) enregistre la quantité, le prix, les frais, la date et le prix d'achat, et affiche le résultat avant validation. Vente totale ou partielle.
+- **Onglet « Ventes »** : historique avec montant investi, encaissé, gain en montant et en %, total par année. Une vente saisie par erreur s'annule.
+- Après la vente de toute une position, l'actif peut être retiré de la liste de suivi au passage.
+- Les ventes sont comprises dans le « Réalisé », la sauvegarde et la synchronisation.
+
 ## [0.35.0] - 2026-12-06
 
 ### Modifié
